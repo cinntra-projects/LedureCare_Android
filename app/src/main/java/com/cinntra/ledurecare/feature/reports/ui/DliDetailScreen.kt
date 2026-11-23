@@ -58,6 +58,7 @@ import com.cinntra.ledurecare.core.ui.ErrorBox
 import com.cinntra.ledurecare.core.ui.LoadingBox
 import com.cinntra.ledurecare.core.ui.numericDate
 import com.cinntra.ledurecare.core.ui.shortDate
+import com.cinntra.ledurecare.feature.audit.ui.ChallanViewer
 import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.AttachmentKind
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
@@ -150,6 +151,7 @@ fun DliDetailScreen(
                 TrackerCard(detail)
                 DetailsCard(detail)
                 if (detail.items.isNotEmpty()) ItemsCard(detail.items)
+                state.challanUrl?.let { url -> AuditPdfCard(url, detail.dliNo) }
                 if (detail.attachments.isNotEmpty()) AttachmentsCard(detail.attachments, onOpenAttachment)
             }
         }
@@ -164,6 +166,17 @@ private fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -
         color = Color.White,
         border = BorderStroke(1.dp, FieldBorder),
     ) { content() }
+}
+
+/** The audit PDF (the server's challan page) with Download and Share. */
+@Composable
+private fun AuditPdfCard(url: String, dliNo: String) {
+    SectionCard {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle(stringResource(R.string.detail_audit_pdf))
+            ChallanViewer(url = url, fileName = "${dliNo}_Audit_Form")
+        }
+    }
 }
 
 @Composable

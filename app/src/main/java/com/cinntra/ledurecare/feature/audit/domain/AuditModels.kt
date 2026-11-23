@@ -124,4 +124,6 @@ data class SubmittedAudit(
     val notes: String,
     val form: GeneratedFile,
     val attachments: List<AuditFile>,
+    /** The server's id of this DLI (`api/returns/{id}/`), used to open its challan page. Null in sample mode. */
+    val returnId: Int? = null,
 )

@@ -109,6 +109,8 @@
     <string name="viewer_title_photo">Photo</string>
     <string name="viewer_title_file">Attachment</string>
     <string name="viewer_download">Download</string>
+    <string name="challan_not_ready">The PDF is still loading. Try again in a moment.</string>
+    <string name="detail_audit_pdf">Audit form (PDF)</string>
     <string name="viewer_share">Share</string>
     <string name="viewer_download_pdf">Download PDF</string>
     <string name="viewer_download_file">Download file</string>
@@ -257,7 +259,7 @@
 
     <string name="dealers_title">My Dealers</string>
     <string name="dealers_subtitle_zone">%1$s · %2$s</string>
-    <string name="dealers_search_hint">Search dealer, BP code or city</string>
+    <string name="dealers_search_hint">Search dealer, BP code</string>
     <string name="dealers_filter_city">Filter by city</string>
     <string name="dealers_chip_all">All · %1$d</string>
     <string name="dealers_chip_city">%1$s · %2$d</string>

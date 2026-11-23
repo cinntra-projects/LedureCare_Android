@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.cinntra.ledurecare.core.common.AppError
 import com.cinntra.ledurecare.core.common.AppResult
 import com.cinntra.ledurecare.feature.audit.domain.AuditFile
+import com.cinntra.ledurecare.feature.audit.domain.GetChallanUrlUseCase
 import com.cinntra.ledurecare.feature.audit.domain.GetSubmittedAuditUseCase
 import com.cinntra.ledurecare.feature.audit.domain.SubmittedAudit
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /** What the viewer is showing: the generated audit form, or one of the files attached to it. */
@@ -28,6 +30,8 @@ data class SubmittedUiState(
     /** Set on the viewer screen only. */
     val viewed: ViewedFile? = null,
     val error: AppError? = null,
+    /** The challan page (the PDF) of this DLI on the server; null until known, or in sample mode. */
+    val challanUrl: String? = null,
 )
 
 /** Index meaning "the audit form" in [AuditFileDestination]; attachments are 0, 1, 2... */
@@ -41,6 +45,7 @@ const val AUDIT_FORM_INDEX = -1
 class SubmittedAuditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getSubmitted: GetSubmittedAuditUseCase,
+    private val getChallanUrl: GetChallanUrlUseCase,
 ) : ViewModel() {
 
     private val dliNo: String = checkNotNull(savedStateHandle.get<String>("dliNo")) { "DLI number missing" }
@@ -69,7 +74,10 @@ class SubmittedAuditViewModel @Inject constructor(
                     if (fileIndex != null && viewed == null) {
                         _state.update { it.copy(isLoading = false, error = AppError.Http(404, "File not found.")) }
                     } else {
-                        _state.update { SubmittedUiState(isLoading = false, audit = audit, viewed = viewed) }
+                        val challan = audit.returnId?.let { getChallanUrl(it) }
+                        // Debug builds only (Timber has no tree in release): the full address, token included.
+                        Timber.d("Challan PDF url: %s", challan)
+                        _state.update { SubmittedUiState(isLoading = false, audit = audit, viewed = viewed, challanUrl = challan) }
                     }
                 }
                 is AppResult.Failure -> _state.update { it.copy(isLoading = false, error = result.error) }

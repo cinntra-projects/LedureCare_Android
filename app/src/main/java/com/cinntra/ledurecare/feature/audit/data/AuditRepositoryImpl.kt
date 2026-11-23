@@ -36,6 +36,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -234,7 +235,7 @@ class AuditRepositoryImpl @Inject constructor(
         val created = body.unwrapObject()
         val dliNo = (created?.get("dli_no") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: return AppResult.Failure(AppError.Http(502, "The server did not return a DLI number."))
-        return AppResult.Success(remember(dliNo, draft))
+        return AppResult.Success(remember(dliNo, draft, (created?.get("id") as? JsonPrimitive)?.intOrNull))
     }
 
     /** DLI numbers of the DLIs opened for editing, in case the edit answer does not repeat them. */
@@ -260,11 +261,11 @@ class AuditRepositoryImpl @Inject constructor(
         val dliNo = (body.unwrapObject()?.get("dli_no") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: knownDliNo[returnId]?.takeIf { it.isNotBlank() }
             ?: return AppResult.Failure(AppError.Http(502, "The server did not return a DLI number."))
-        return AppResult.Success(remember(dliNo, draft))
+        return AppResult.Success(remember(dliNo, draft, returnId))
     }
 
     /** Builds what the confirmation screen shows and keeps it for [getSubmitted]. */
-    private suspend fun remember(dliNo: String, draft: AuditDraft): SubmittedAudit {
+    private suspend fun remember(dliNo: String, draft: AuditDraft, returnId: Int?): SubmittedAudit {
         val user = auth.observeUser().first()
         val record = SubmittedAudit(
             dliNo = dliNo,
@@ -279,6 +280,7 @@ class AuditRepositoryImpl @Inject constructor(
             // The audit-form PDF is written on the phone when it is opened, so there is no size to show.
             form = GeneratedFile(name = "${dliNo}_Audit_Form.pdf", sizeBytes = 0, pages = 1),
             attachments = draft.files,
+            returnId = returnId,
         )
         submitted[dliNo] = record
         return record

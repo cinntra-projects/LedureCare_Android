@@ -10,14 +10,14 @@ plugins {
 
 android {
     namespace = "com.cinntra.ledurecare"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cinntra.ledurecare"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -38,11 +38,17 @@ android {
         debug {
             buildConfigField("String", "BASE_URL", "\"http://103.197.76.50:8107/\"")
             buildConfigField("String", "BP_BASE_URL", "\"http://103.107.67.160:8003/\"")
+            // The web app that shows a DLI's PDF: <CHALLAN_BASE_URL>challan/<return id>?token=<token>
+            buildConfigField("String", "CHALLAN_BASE_URL", "\"http://103.197.76.50:4307/\"")
         }
+        //Playstore details -> name->key0, password->Cinntra
         release {
             isMinifyEnabled = false
-            buildConfigField("String", "BASE_URL", "\"https://api.example.com/\"")
-            buildConfigField("String", "BP_BASE_URL", "\"https://bp.example.com/\"")
+            // Native debug symbols for the Play Console (clears the "no debug symbols" warning).
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
+            buildConfigField("String", "BASE_URL", "\"http://103.197.76.50:8107/\"")
+            buildConfigField("String", "BP_BASE_URL", "\"http://103.107.67.160:8003/\"")
+            buildConfigField("String", "CHALLAN_BASE_URL", "\"http://103.197.76.50:4307/\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

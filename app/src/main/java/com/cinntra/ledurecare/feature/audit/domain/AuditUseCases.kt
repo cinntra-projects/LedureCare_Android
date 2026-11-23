@@ -1,6 +1,8 @@
 package com.cinntra.ledurecare.feature.audit.domain
 
+import com.cinntra.ledurecare.BuildConfig
 import com.cinntra.ledurecare.core.common.AppResult
+import com.cinntra.ledurecare.core.session.AccessTokenProvider
 import com.cinntra.ledurecare.feature.plan.domain.MarkVisitDoneUseCase
 import javax.inject.Inject
 
@@ -25,6 +27,15 @@ class GetAuditOptionsUseCase @Inject constructor(
 class SearchProductsUseCase @Inject constructor(private val repository: ProductRepository) {
     suspend operator fun invoke(cardCode: String, text: String): AppResult<List<Product>> =
         repository.search(cardCode, text)
+}
+
+/** The challan page of a DLI: `<server>/challan/<return id>?token=<access token>`. Null when nobody is signed in. */
+internal fun challanUrl(baseUrl: String, returnId: Int, token: String): String =
+    "${baseUrl.trimEnd('/')}/challan/$returnId?token=${java.net.URLEncoder.encode(token, "UTF-8")}"
+
+class GetChallanUrlUseCase @Inject constructor(private val tokens: AccessTokenProvider) {
+    suspend operator fun invoke(returnId: Int, baseUrl: String = BuildConfig.CHALLAN_BASE_URL): String? =
+        tokens.token()?.takeIf { it.isNotBlank() }?.let { challanUrl(baseUrl, returnId, it) }
 }
 
 class GetSubmittedAuditUseCase @Inject constructor(private val repository: AuditRepository) {

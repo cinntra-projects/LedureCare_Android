@@ -2,6 +2,8 @@ package com.cinntra.ledurecare.feature.audit.ui
 
 import androidx.lifecycle.SavedStateHandle
 import com.cinntra.ledurecare.core.common.AppResult
+import com.cinntra.ledurecare.core.session.AccessTokenProvider
+import com.cinntra.ledurecare.feature.audit.domain.GetChallanUrlUseCase
 import com.cinntra.ledurecare.feature.audit.data.FakeAuditRepository
 import com.cinntra.ledurecare.feature.audit.domain.AuditDraft
 import com.cinntra.ledurecare.feature.audit.domain.AuditFile
@@ -66,7 +68,13 @@ class SubmittedAuditViewModelTest {
         (submit(draft()) as AppResult.Success).data
 
     private fun viewModel(repo: FakeAuditRepository, vararg args: Pair<String, Any?>) =
-        SubmittedAuditViewModel(SavedStateHandle(mapOf(*args)), GetSubmittedAuditUseCase(repo))
+        SubmittedAuditViewModel(
+            SavedStateHandle(mapOf(*args)),
+            GetSubmittedAuditUseCase(repo),
+            GetChallanUrlUseCase(object : AccessTokenProvider {
+                override suspend fun token() = "abc.def"
+            }),
+        )
 
     @Test
     fun `a submitted audit can be looked up with everything that was sent`() = runTest {

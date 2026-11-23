@@ -59,5 +59,14 @@ internal fun Context.shareAuditForm(audit: SubmittedAudit): Boolean = runCatchin
     FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
 }.getOrNull()?.let { share(it, PDF) } ?: false
 
+/** Shares a PDF kept in the app's cache with WhatsApp and the other messaging apps on the phone. */
+internal fun Context.sharePdfFile(file: File): Boolean = runCatching {
+    FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+}.getOrNull()?.let { share(it, PDF) } ?: false
+
+/** Copies a PDF from the cache into the Downloads folder. */
+internal fun Context.savePdfToDownloads(file: File, fileName: String): Boolean =
+    saveToDownloads(fileName, PDF) { out -> file.inputStream().use { it.copyTo(out) } }
+
 internal fun Context.shareAttachment(file: AuditFile): Boolean =
     share(Uri.parse(file.uri), file.mimeType.ifBlank { "application/octet-stream" })

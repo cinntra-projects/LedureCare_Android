@@ -1,6 +1,7 @@
 package com.cinntra.ledurecare.feature.audit.ui
 
 import android.content.Context
+import androidx.compose.ui.platform.LocalConfiguration
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -118,6 +119,8 @@ fun AuditFileScreen(
 ) {
     val audit = state.audit
     val viewed = state.viewed
+    // The audit form is the server's own challan page when it is known; it brings its own save and print.
+    val challanUrl = state.challanUrl.takeIf { viewed == ViewedFile.AuditForm }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -134,7 +137,7 @@ fun AuditFileScreen(
                     Text(fileName(audit, viewed), fontSize = 11.sp, color = Muted, maxLines = 1)
                 }
             }
-            if (audit != null && viewed != null) {
+            if (audit != null && viewed != null && challanUrl == null) {
                 HeaderAction(Icons.Outlined.FileDownload, stringResource(R.string.viewer_download), onDownload)
                 HeaderAction(Icons.Outlined.Share, stringResource(R.string.viewer_share), onShare)
             }
@@ -143,6 +146,12 @@ fun AuditFileScreen(
         when {
             state.isLoading -> LoadingBox()
             state.error != null -> ErrorBox(state.error, onRetry)
+            challanUrl != null -> ChallanViewer(
+                url = challanUrl,
+                fileName = audit?.form?.name?.removeSuffix(".pdf") ?: "Audit_Form",
+                // The viewer scrolls as a whole, so the page gets a fixed height: the screen less the header and buttons.
+                pageHeight = (LocalConfiguration.current.screenHeightDp - 230).dp,
+            )
             audit != null && viewed != null -> {
                 when (viewed) {
                     ViewedFile.AuditForm -> AuditDocument(audit)
