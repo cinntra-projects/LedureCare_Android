@@ -43,6 +43,7 @@ data class ReturnItemDto(
     @SerialName("hsn_code") val hsnCode: String? = null,
     val uom: String? = null,
     @SerialName("tax_code") val taxCode: String? = null,
+    @SerialName("PriceType") val priceType: kotlinx.serialization.json.JsonPrimitive? = null,
     val gst: String? = null,
 )
 

@@ -11,6 +11,8 @@ import kotlin.math.roundToInt
 data class DashboardDto(
     val pipeline: List<PipelineStageDto> = emptyList(),
     val kpis: List<KpiDto> = emptyList(),
+    /** Every return, whatever its stage; the counter of the "All returns" card. */
+    @SerialName("total_returns") val totalReturns: Int? = null,
 )
 
 /** A headline counter. `avg_e2e` is the average audit-to-credit-note time; its `sub` reads "N completed". */
@@ -57,12 +59,14 @@ internal fun DashboardDto.toStageSummaries(): List<StageSummary> {
 
 private val COMPLETED_COUNT = Regex("(\\d+)\\s+completed", RegexOption.IGNORE_CASE)
 
-/** The "Completed" card: how many returns are closed and how long audit to closure took on average. */
+/** The "All returns" card: `total_returns` (the old "N completed" text only as a fallback), and how long audit to closure took on average. */
 private fun DashboardDto.completedSummary(): StageSummary {
     val avgE2e = kpis.firstOrNull { it.key == "avg_e2e" }
     return StageSummary(
         status = ReturnStatus.Completed,
-        count = avgE2e?.sub?.let { COMPLETED_COUNT.find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 0,
+        count = totalReturns
+            ?: avgE2e?.sub?.let { COMPLETED_COUNT.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+            ?: 0,
         oldestDays = 0,
         avgDays = 0,
         avgTurnaroundDays = avgE2e?.value,

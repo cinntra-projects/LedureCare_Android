@@ -16,8 +16,8 @@ android {
         applicationId = "com.cinntra.ledurecare"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -43,12 +43,13 @@ android {
         }
         //Playstore details -> name->key0, password->Cinntra
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Native debug symbols for the Play Console (clears the "no debug symbols" warning).
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
-            buildConfigField("String", "BASE_URL", "\"http://103.197.76.50:8107/\"")
-            buildConfigField("String", "BP_BASE_URL", "\"http://103.107.67.160:8003/\"")
-            buildConfigField("String", "CHALLAN_BASE_URL", "\"http://103.197.76.50:4307/\"")
+            buildConfigField("String", "BASE_URL", "\"http://ledurecare.bridgexd.com/\"")
+            buildConfigField("String", "BP_BASE_URL", "\"http://103.107.67.160:8001/\"")
+            buildConfigField("String", "CHALLAN_BASE_URL", "\"http://ledurecare.bridgexd.com/\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -78,6 +78,16 @@ class DashboardParsingTest {
     }
 
     @Test
+    fun `the all returns card counts total_returns`() {
+        val all = summaries(
+            """{"data": {"total_returns": 25, "kpis": [{"key": "avg_e2e", "value": 14.5, "sub": "12 completed"}],
+                "pipeline": [{"status": {"code": "wh"}, "count": 1}]}}"""
+        ).last()
+        assertEquals(ReturnStatus.Completed, all.status)
+        assertEquals(25, all.count)
+    }
+
+    @Test
     fun `step 8 shows zero when the counter is missing`() {
         val completed = summaries("""{"data": {"pipeline": [{"status": {"code": "wh"}, "count": 1}]}}""").last()
         assertEquals(ReturnStatus.Completed, completed.status)

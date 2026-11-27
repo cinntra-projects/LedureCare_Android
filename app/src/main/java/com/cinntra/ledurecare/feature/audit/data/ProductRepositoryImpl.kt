@@ -34,6 +34,8 @@ data class BpItemDto(
     val UoS: String? = null,
     val U_GST: String? = null,
     val TaxCode: String? = null,
+    /** Number or text on the wire. */
+    val PriceType: JsonPrimitive? = null,
     val Status: String? = null,
     /** Warranty in months; empty or missing when the item has no fixed warranty. Number or text on the wire. */
     val U_UTL_WD: JsonPrimitive? = null,
@@ -56,6 +58,7 @@ internal fun BpItemDto.toProduct(): Product? {
         uom = UoS?.takeIf { it.isNotBlank() },
         gst = U_GST?.takeIf { it.isNotBlank() },
         taxCode = TaxCode?.takeIf { it.isNotBlank() },
+        priceType = PriceType?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
         warrantyMonths = warrantyMonths(),
     )
 }

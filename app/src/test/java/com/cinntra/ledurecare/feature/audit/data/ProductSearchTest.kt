@@ -19,10 +19,10 @@ class ProductSearchTest {
     private val answer = """
         {"message":"Success","status":200,"data":[
           {"id":1234,"ItemCode":"30764FG","ItemName":"Nexa Magnetic LED Driver 100W 48V, 1835mA","UnitPrice":"4500.0",
-           "Discount":"0.0","HSN":"85044090","UoS":"PCS","U_GST":"18","Status":"tYES","TaxCode":""},
+           "Discount":"0.0","HSN":"85044090","UoS":"PCS","U_GST":"18","Status":"tYES","TaxCode":"","PriceType":"Retail"},
           {"id":987,"ItemCode":"20511FG","ItemName":"LED Panel Light 12W","UnitPrice":"320.0","Discount":"5.0",
-           "HSN":"94054090","UoS":"PCS","U_GST":"18","Status":"tYES","TaxCode":""},
-          {"id":7,"ItemCode":"WD30","ItemName":"With warranty","U_UTL_WD":30},
+           "HSN":"94054090","UoS":"PCS","U_GST":"18","Status":"tYES","TaxCode":"","PriceType":"Retail"},
+          {"id":7,"ItemCode":"WD30","ItemName":"With warranty","U_UTL_WD":30,"PriceType":2},
           {"id":8,"ItemCode":"WDTXT","ItemName":"Warranty as text","U_UTL_WD":"24"},
           {"id":9,"ItemCode":"WDNONE","ItemName":"Empty warranty","U_UTL_WD":""},
           {"id":5,"ItemCode":"OLD1","ItemName":"Retired item","Status":"tNO"},
@@ -51,6 +51,7 @@ class ProductSearchTest {
 
         assertEquals(listOf("30764FG", "20511FG", "WD30", "WDTXT", "WDNONE"), products.map { it.code })
         assertEquals(listOf(null, null, 30, 24, null), products.map { it.warrantyMonths }) // U_UTL_WD
+        assertEquals(listOf("Retail", "Retail", "2", null, null), products.map { it.priceType }) // PriceType, text or number
         with(products[0]) {
             assertEquals("Nexa Magnetic LED Driver 100W 48V, 1835mA", name)
             assertEquals("4500.0", unitPrice)

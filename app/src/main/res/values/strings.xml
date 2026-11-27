@@ -296,8 +296,8 @@
     <string name="stage_cn_title">Credit note created</string>
     <string name="stage_cn_owner">Synced from SAP</string>
 
-    <string name="stage_completed_title">Completed returns</string>
-    <string name="stage_completed_owner">Closed &amp; settled</string>
+    <string name="stage_completed_title">All returns</string>
+    <string name="stage_completed_owner">Every stage</string>
     <string name="tracker_completed">Completed</string>
     <string name="reports_avg_turnaround_none">No closed returns yet</string>
     <string name="reports_avg_turnaround">Avg %1$s days audit → closed</string>

@@ -73,6 +73,7 @@ data class CreateItemDto(
     @SerialName("hsn_code") val hsnCode: String? = null,
     val uom: String? = null,
     @SerialName("tax_code") val taxCode: String? = null,
+    @SerialName("PriceType") val priceType: String? = null,
     val gst: String? = null,
 )
 
@@ -97,6 +98,7 @@ internal fun AuditItem.toCreateDto() = CreateItemDto(
     hsnCode = product.hsn,
     uom = product.uom,
     taxCode = product.taxCode,
+    priceType = product.priceType,
     gst = product.gst,
 )
 
@@ -116,6 +118,7 @@ internal fun ReturnItemDto.toAuditItem(id: Long, fallbackYear: Int): AuditItem {
             uom = uom?.takeIf { it.isNotBlank() },
             gst = gst?.takeIf { it.isNotBlank() },
             taxCode = taxCode?.takeIf { it.isNotBlank() },
+            priceType = priceType?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
         ),
         qty = qty,
         approved = approvedCount,

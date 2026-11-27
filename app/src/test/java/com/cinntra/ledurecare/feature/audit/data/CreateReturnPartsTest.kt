@@ -26,7 +26,7 @@ class CreateReturnPartsTest {
     private val json = NetworkModule.provideJson()
 
     private val monthItem = AuditItem(
-        id = 1, product = Product("30653FG", "12W Air Downlight Black (N.W.)"), qty = 11, approved = 10, rejected = 1,
+        id = 1, product = Product("30653FG", "12W Air Downlight Black (N.W.)", priceType = "Retail"), qty = 11, approved = 10, rejected = 1,
         totalApproved = 10, mfgType = MfgType.Month, mfgPeriod = 7, mfgYear = 2018, condition = "Packed Return",
         warranty = WarrantyStatus.InWarranty, remark = "cmldfms",
     )
@@ -81,6 +81,7 @@ class CreateReturnPartsTest {
         assertFalse("mfg_quarter" in first)
         assertEquals("IN_WARRANTY", first["warranty_status"]!!.jsonPrimitive.content)
         assertEquals("Packed Return", first["condition_name"]!!.jsonPrimitive.content)
+        assertEquals("Retail", first["PriceType"]!!.jsonPrimitive.content)
 
         val second = items[1].jsonObject
         assertEquals("QTR", second["mfg_type"]!!.jsonPrimitive.content)

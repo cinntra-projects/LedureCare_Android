@@ -84,9 +84,16 @@ fun ChallanViewer(url: String, fileName: String, modifier: Modifier = Modifier, 
                         settings.domStorageEnabled = true
                         settings.builtInZoomControls = true
                         settings.displayZoomControls = false
+                        // Fit the whole page to the screen width at first; the user can still pinch to zoom in.
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
                         webViewClient = object : WebViewClient() {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 loaded = true
+                                // The challan is a fixed-width page: tell the browser to lay it out at its own width,
+                                // so the whole page fits the screen instead of opening zoomed in. Run again once it has rendered.
+                                view?.evaluateJavascript(FIT_PAGE_JS, null)
+                                view?.postDelayed({ view.evaluateJavascript(FIT_PAGE_JS, null) }, 600)
                             }
                         }
                         loadUrl(url)
@@ -152,3 +159,14 @@ private fun ViewerButton(
         }
     }
 }
+
+/** Sets the viewport to the page's real width so the WebView scales the whole page to the screen. */
+private const val FIT_PAGE_JS = """
+(function () {
+  var w = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0);
+  if (!w) return;
+  var m = document.querySelector('meta[name=viewport]');
+  if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
+  m.content = 'width=' + w + ', user-scalable=yes';
+})();
+"""

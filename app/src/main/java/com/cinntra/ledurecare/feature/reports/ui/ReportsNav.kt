@@ -1,6 +1,7 @@
 package com.cinntra.ledurecare.feature.reports.ui
 
 import androidx.navigation.NavGraphBuilder
+import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
@@ -24,7 +25,12 @@ fun NavGraphBuilder.reportsGraph(navController: NavHostController, onEditDli: (r
     navigation<ReportsGraph>(startDestination = ReportsHomeDestination) {
         composable<ReportsHomeDestination> {
             ReportsRoute(
-                onOpenStage = { navController.navigate(DliListDestination(stage = it.code)) },
+                // The "All returns" card opens the whole list, the same as tapping the search box.
+                onOpenStage = {
+                    navController.navigate(
+                        if (it == ReturnStatus.Completed) DliListDestination(focusSearch = true) else DliListDestination(stage = it.code),
+                    )
+                },
                 onOpenSearch = { navController.navigate(DliListDestination(focusSearch = true)) },
             )
         }
