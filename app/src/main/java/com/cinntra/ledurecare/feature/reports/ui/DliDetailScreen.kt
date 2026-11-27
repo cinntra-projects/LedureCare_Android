@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import com.cinntra.ledurecare.BuildConfig
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.BackButton
 import com.cinntra.ledurecare.core.ui.ErrorBox
+import com.cinntra.ledurecare.core.ui.asMessage
 import com.cinntra.ledurecare.core.ui.LoadingBox
 import com.cinntra.ledurecare.core.ui.numericDate
 import com.cinntra.ledurecare.core.ui.shortDate
@@ -91,11 +93,35 @@ fun DliDetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val cannotOpen = stringResource(R.string.detail_open_failed)
+    state.submitError?.let { error ->
+        val text = error.asMessage()
+        LaunchedEffect(error) {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            viewModel.messageShown()
+        }
+    }
+    state.message?.let { res ->
+        val text = stringResource(res)
+        LaunchedEffect(res) {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            viewModel.messageShown()
+        }
+    }
 
     DliDetailScreen(
         state = state,
         onBack = onBack,
         onRetry = viewModel::retry,
+        onChangeDispatch = viewModel::changeDispatch,
+        onSubmitDispatch = viewModel::submitDispatch,
+        onChangeDeliveryRemarks = viewModel::changeDeliveryRemarks,
+        onMarkDelivered = viewModel::markDelivered,
+        warehouse = WarehouseActions(
+            onChange = viewModel::changeWarehouse,
+            onSearch = viewModel::searchProducts,
+            onClearSearch = viewModel::clearProductResults,
+            onComplete = viewModel::completeWarehouseCheck,
+        ),
         onOpenAttachment = { attachment ->
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolveUrl(attachment.url))))
@@ -118,6 +144,11 @@ fun DliDetailScreen(
     onRetry: () -> Unit,
     onOpenAttachment: (Attachment) -> Unit,
     modifier: Modifier = Modifier,
+    onChangeDispatch: ((DispatchForm) -> DispatchForm) -> Unit = {},
+    onSubmitDispatch: () -> Unit = {},
+    onChangeDeliveryRemarks: (String) -> Unit = {},
+    onMarkDelivered: () -> Unit = {},
+    warehouse: WarehouseActions = WarehouseActions(),
 ) {
     val detail = state.detail
     Column(
@@ -146,6 +177,10 @@ fun DliDetailScreen(
         when {
             state.isLoading -> LoadingBox()
             state.error != null -> ErrorBox(state.error, onRetry)
+            detail != null && (state.isCoordinatorReview || state.isCoordinatorTransit || state.isWarehouseTransit || state.isWarehousePending) -> {
+                StageBanner(detail)
+                CoordinatorReview(detail, state, onChangeDispatch, onSubmitDispatch, onOpenAttachment, onChangeDeliveryRemarks, onMarkDelivered, warehouse)
+            }
             detail != null -> {
                 StageBanner(detail)
                 TrackerCard(detail)
@@ -159,7 +194,7 @@ fun DliDetailScreen(
 }
 
 @Composable
-private fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -170,7 +205,7 @@ private fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -
 
 /** The audit PDF (the server's challan page) with Download and Share. */
 @Composable
-private fun AuditPdfCard(url: String, dliNo: String) {
+internal fun AuditPdfCard(url: String, dliNo: String) {
     SectionCard {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.detail_audit_pdf))
@@ -180,7 +215,7 @@ private fun AuditPdfCard(url: String, dliNo: String) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
 }
 
@@ -358,7 +393,7 @@ private fun itemQuantities(item: DliItem): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Composable
-private fun AttachmentsCard(attachments: List<Attachment>, onOpen: (Attachment) -> Unit) {
+internal fun AttachmentsCard(attachments: List<Attachment>, onOpen: (Attachment) -> Unit) {
     SectionCard {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

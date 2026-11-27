@@ -88,6 +88,18 @@ class DashboardParsingTest {
     }
 
     @Test
+    fun `a text counter value such as 1h does not break the cards`() {
+        val cards = summaries(
+            """{"data": {"total_returns": 28,
+                "kpis": [{"key": "pending", "value": 13, "sub": ""}, {"key": "avg_transit", "value": "1h", "sub": "Dispatch to warehouse"}],
+                "pipeline": [{"status": {"code": "coord"}, "count": 13, "oldest_waiting_days": 30, "total_value": null, "avg_time_here_days": 0, "is_your_stage": true},
+                             {"status": {"code": "cn"}, "count": 2, "oldest_waiting_days": 3, "total_value": 88059.6, "avg_time_here_days": null}]}}"""
+        )
+        assertEquals(listOf(ReturnStatus.Coord, ReturnStatus.Cn, ReturnStatus.Completed), cards.map { it.status })
+        assertEquals(28, cards.last().count)
+    }
+
+    @Test
     fun `step 8 shows zero when the counter is missing`() {
         val completed = summaries("""{"data": {"pipeline": [{"status": {"code": "wh"}, "count": 1}]}}""").last()
         assertEquals(ReturnStatus.Completed, completed.status)

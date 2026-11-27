@@ -4,6 +4,8 @@ import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import com.cinntra.ledurecare.feature.reports.domain.StageSummary
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import kotlin.math.roundToInt
 
 /** Only the part of `GET api/returns/dashboard/` the stage cards need: `data.pipeline`. */
@@ -19,7 +21,8 @@ data class DashboardDto(
 @Serializable
 data class KpiDto(
     val key: String? = null,
-    val value: Double? = null,
+    /** A number for most counters, text for some (`"1h"`), so it is read as a primitive. */
+    val value: JsonPrimitive? = null,
     val sub: String? = null,
 )
 
@@ -69,6 +72,6 @@ private fun DashboardDto.completedSummary(): StageSummary {
             ?: 0,
         oldestDays = 0,
         avgDays = 0,
-        avgTurnaroundDays = avgE2e?.value,
+        avgTurnaroundDays = avgE2e?.value?.doubleOrNull,
     )
 }

@@ -1,6 +1,13 @@
 package com.cinntra.ledurecare.feature.reports.data
 
+import android.content.Context
 import com.cinntra.ledurecare.core.common.AppError
+import com.cinntra.ledurecare.feature.audit.data.UriRequestBody
+import com.cinntra.ledurecare.feature.audit.domain.AuditFile
+import com.cinntra.ledurecare.feature.reports.domain.DispatchInput
+import com.cinntra.ledurecare.feature.reports.domain.WarehouseAuditInput
+import dagger.hilt.android.qualifiers.ApplicationContext
+import okhttp3.MultipartBody
 import com.cinntra.ledurecare.core.common.AppResult
 import com.cinntra.ledurecare.core.common.IoDispatcher
 import com.cinntra.ledurecare.core.common.safeCall
@@ -24,6 +31,7 @@ class DliRepositoryImpl @Inject constructor(
     private val api: ReturnsApi,
     private val json: Json,
     private val clock: Clock,
+    @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : DliRepository {
 
@@ -63,5 +71,44 @@ class DliRepositoryImpl @Inject constructor(
         val changes = detail.tracker.mapNotNull { it.toChange() }
         detail.toDomain(json, changes, auditedBy[id], LocalDate.now(clock))
             ?: throw IllegalStateException("Unknown DLI status")
+    }
+
+    override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> = safeCall(io) {
+        api.markDelivered(id, MarkDeliveredRequest(remarks.trim()))
+        Unit
+    }
+
+    override suspend fun submitDispatch(id: Int, input: DispatchInput): AppResult<Unit> = safeCall(io) {
+        api.dispatchReturn(
+            id,
+            DispatchRequest(
+                lrNo = input.lrNumber.trim(),
+                transporterName = input.transporter.trim(),
+                pickupDate = input.pickupDate.toString(),
+                remarks = input.remarks.trim(),
+            ),
+        )
+        uploadFiles(id, "DISPATCH", input.images)
+    }
+
+    override suspend fun submitWarehouseAudit(id: Int, input: WarehouseAuditInput): AppResult<Unit> = safeCall(io) {
+        api.warehouseAudit(id, input.toRequest())
+        uploadFiles(id, "WAREHOUSE", input.proofs)
+    }
+
+    override suspend fun uploadProof(id: Int, stage: String, files: List<AuditFile>): AppResult<Unit> = safeCall(io) {
+        uploadFiles(id, stage, files)
+    }
+
+    /** One request with every file as its own `attachments` part, marked with the [stage] it belongs to. */
+    private suspend fun uploadFiles(id: Int, stage: String, files: List<AuditFile>) {
+        if (files.isEmpty()) return
+        val parts = buildList {
+            add(MultipartBody.Part.createFormData("stage", stage))
+            files.forEach { file ->
+                add(MultipartBody.Part.createFormData("attachments", file.name, UriRequestBody(context, file)))
+            }
+        }
+        api.addAttachments(id, parts)
     }
 }

@@ -5,6 +5,7 @@ import com.cinntra.ledurecare.feature.reports.domain.AttachmentKind
 import com.cinntra.ledurecare.feature.reports.domain.Dli
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
+import com.cinntra.ledurecare.feature.reports.domain.DispatchInfo
 import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import com.cinntra.ledurecare.feature.reports.domain.StatusChange
 import com.cinntra.ledurecare.feature.reports.domain.buildTracker
@@ -101,8 +102,59 @@ internal fun ReturnDetailDto.toDomain(
         totalBox = totalBox,
         totalQty = totalQty,
         warehouse = warehouse?.takeIf { it.isNotBlank() } ?: warehouseAddress?.name.orEmpty(),
-        items = items.map { DliItem(it.itemCode.orEmpty(), it.itemName.orEmpty(), it.qty, it.approved, it.rejected) },
+        items = items.map { it.toDliItem() },
         attachments = attachments,
         tracker = buildTracker(parsedStatus, audit, changes),
+        address = address.orEmpty(),
+        salesPerson = salesPerson.orEmpty(),
+        inspectionDate = parseDate(inspectionDate),
+        submittedAt = createdAt?.let { runCatching { java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.systemDefault()) }.getOrNull() },
+        dispatch = dispatch.toDispatchInfo(json),
+        deliveryRemarks = delivered.text("remarks"),
+    )
+}
+
+/** An item of the detail answer, with what the coordinator's review table shows. */
+internal fun ReturnItemDto.toDliItem(): DliItem {
+    val quarter = mfgType.equals("QTR", ignoreCase = true) || mfgType.equals("QUARTER", ignoreCase = true)
+    val label = when {
+        mfgYear == null -> ""
+        quarter -> mfgQuarter?.let { "Q$it-$mfgYear" }.orEmpty()
+        else -> mfgMonth?.takeIf { it in 1..12 }
+            ?.let { java.time.Month.of(it).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) + "-$mfgYear" }
+            .orEmpty()
+    }
+    val inWarranty = warrantyStatus?.takeIf { it.isNotBlank() }?.let { it.equals("IN_WARRANTY", ignoreCase = true) }
+    return DliItem(
+        id = id ?: 0,
+        code = itemCode.orEmpty(),
+        name = itemName.orEmpty(),
+        qty = qty,
+        approved = approved,
+        rejected = rejected,
+        totalApproved = totalApproved,
+        mfgLabel = label,
+        inWarranty = inWarranty,
+        remark = (if (inWarranty == false) warrantyRemarks?.takeIf { it.isNotBlank() } ?: remarks else remarks).orEmpty(),
+        condition = conditionName.orEmpty(),
+    )
+}
+
+private fun JsonObject?.text(vararg keys: String): String =
+    keys.firstNotNullOfOrNull { key -> (this?.get(key) as? JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content?.takeIf { it.isNotBlank() } }.orEmpty()
+
+/**
+ * The `dispatch` object of the detail answer. Its exact keys are not documented; it is read with the names
+ * of the dispatch request (`lr_no`, `transporter_name`, `pickup_date`, `remarks`) and a few likely variants.
+ */
+internal fun JsonObject?.toDispatchInfo(json: Json): DispatchInfo? {
+    if (this == null || isEmpty()) return null
+    return DispatchInfo(
+        lrNumber = text("lr_no", "lr_number", "lr"),
+        transporter = text("transporter_name", "transporter"),
+        date = parseDate(text("dispatch_date", "dispatched_at", "date", "created_at")),
+        pickupDate = parseDate(text("pickup_date")),
+        remarks = text("remarks"),
+        attachments = attachments(json).mapNotNull { it.toDomain(isAuditForm = false) },
     )
 }

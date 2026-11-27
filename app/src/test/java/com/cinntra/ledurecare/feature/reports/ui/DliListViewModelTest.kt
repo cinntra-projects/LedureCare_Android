@@ -56,6 +56,10 @@ class DliListViewModelTest {
             return AppResult.Success(DliPage(dlis.drop((page - 1) * size).take(size), page, totalPages, dlis.size))
         }
         override suspend fun getDli(id: Int): AppResult<DliDetail> = error("not used")
+        override suspend fun submitDispatch(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.DispatchInput): AppResult<Unit> = error("not used")
+        override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> = error("not used")
+        override suspend fun submitWarehouseAudit(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.WarehouseAuditInput): AppResult<Unit> = error("not used")
+        override suspend fun uploadProof(id: Int, stage: String, files: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile>): AppResult<Unit> = error("not used")
     }
 
     @Before
@@ -70,7 +74,7 @@ class DliListViewModelTest {
         user: User? = null,
     ): DliListViewModel {
         val auth = mockk<AuthRepository> { every { observeUser() } returns flowOf(user) }
-        return DliListViewModel(SavedStateHandle(args), GetDlisUseCase(repo), auth)
+        return DliListViewModel(SavedStateHandle(args), GetDlisUseCase(repo), auth, com.cinntra.ledurecare.feature.reports.domain.ReportsInvalidator())
     }
 
     private fun engineer(code: String) = User("2", "Service Engineer", "se@ledure.com", roleCode = code)

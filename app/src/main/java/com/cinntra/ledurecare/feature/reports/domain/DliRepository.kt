@@ -41,4 +41,16 @@ interface DliRepository {
     suspend fun getDliPage(page: Int, pageSize: Int, filter: DliFilter = DliFilter()): AppResult<DliPage>
 
     suspend fun getDli(id: Int): AppResult<DliDetail>
+
+    /** Sends the dispatch, then uploads its images. */
+    suspend fun submitDispatch(id: Int, input: DispatchInput): AppResult<Unit>
+
+    /** Confirms the consignment reached the warehouse, with the coordinator's remarks. */
+    suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit>
+
+    /** Sends the warehouse check, then uploads its proof files. */
+    suspend fun submitWarehouseAudit(id: Int, input: WarehouseAuditInput): AppResult<Unit>
+
+    /** Uploads proof files to a DLI under the given stage name, such as `WAREHOUSE`. */
+    suspend fun uploadProof(id: Int, stage: String, files: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile>): AppResult<Unit>
 }

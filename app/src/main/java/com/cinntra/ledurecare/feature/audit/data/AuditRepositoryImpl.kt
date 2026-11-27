@@ -199,7 +199,7 @@ internal fun AuditDraft.toCreateParts(json: Json, fileBody: (AuditFile) -> Reque
 }
 
 /** Streams a picked file straight from its `content://` address, so a big file is never held in memory. */
-private class UriRequestBody(
+internal class UriRequestBody(
     private val context: Context,
     private val file: AuditFile,
 ) : RequestBody() {

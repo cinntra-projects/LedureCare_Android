@@ -23,6 +23,7 @@ data class ReturnListDto(
 
 @Serializable
 data class ReturnItemDto(
+    val id: Int? = null,
     @SerialName("item_code") val itemCode: String? = null,
     @SerialName("item_name") val itemName: String? = null,
     val qty: Int = 0,
@@ -72,6 +73,7 @@ data class ReturnDetailDto(
     @SerialName("inspection_date") val inspectionDate: String? = null,
     @SerialName("audit_date") val auditDate: String? = null,
     val status: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
     @SerialName("status_changed_at") val statusChangedAt: String? = null,
     @SerialName("total_qty") val totalQty: Int = 0,
     @SerialName("total_box") val totalBox: Int = 0,
@@ -83,6 +85,7 @@ data class ReturnDetailDto(
     /** The warehouse the goods go to. The plain `warehouse` text is often empty; this carries the name. */
     @SerialName("WarehouseAddress") val warehouseAddress: WarehouseAddressDto? = null,
     val dispatch: JsonObject? = null,
+    val delivered: JsonObject? = null,
     @SerialName("warehouse_receipt") val warehouseReceipt: JsonObject? = null,
     val sla: JsonObject? = null,
 )
@@ -100,3 +103,16 @@ data class WarehouseAddressDto(
     val id: Int? = null,
     val name: String? = null,
 )
+
+/** Body of `POST api/returns/{id}/dispatch/`. */
+@Serializable
+data class DispatchRequest(
+    @SerialName("lr_no") val lrNo: String,
+    @SerialName("transporter_name") val transporterName: String,
+    @SerialName("pickup_date") val pickupDate: String,
+    val remarks: String = "",
+)
+
+/** Body of `POST api/returns/{id}/mark-delivered/`. */
+@Serializable
+data class MarkDeliveredRequest(val remarks: String = "")

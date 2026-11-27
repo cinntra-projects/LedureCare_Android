@@ -6,6 +6,7 @@ import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.AttachmentKind
 import com.cinntra.ledurecare.feature.reports.domain.Dli
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
+import com.cinntra.ledurecare.feature.reports.domain.DispatchInput
 import com.cinntra.ledurecare.feature.reports.domain.DliPage
 import com.cinntra.ledurecare.feature.reports.domain.DliFilter
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
@@ -21,6 +22,26 @@ import javax.inject.Singleton
 /** Sample DLIs used while `BuildConfig.USE_STATIC_DATA` is on. */
 @Singleton
 class FakeDliRepository @Inject constructor() : DliRepository {
+
+    override suspend fun submitDispatch(id: Int, input: DispatchInput): AppResult<Unit> {
+        delay(400)
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> {
+        delay(400)
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun submitWarehouseAudit(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.WarehouseAuditInput): AppResult<Unit> {
+        delay(400)
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun uploadProof(id: Int, stage: String, files: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile>): AppResult<Unit> {
+        delay(400)
+        return AppResult.Success(Unit)
+    }
 
     /** Everything at once; the sample stage cards count from this. */
     suspend fun getDlis(refresh: Boolean): AppResult<List<Dli>> {

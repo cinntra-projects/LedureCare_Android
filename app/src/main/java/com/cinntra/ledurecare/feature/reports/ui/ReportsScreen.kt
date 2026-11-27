@@ -21,7 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,9 +64,10 @@ fun ReportsRoute(
     viewModel: ReportsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportsScreen(state, onOpenStage, onOpenSearch, viewModel::refresh)
+    ReportsScreen(state, onOpenStage, onOpenSearch, viewModel::refresh, onPullRefresh = viewModel::pullToRefresh)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
     state: ReportsUiState,
@@ -72,11 +75,16 @@ fun ReportsScreen(
     onOpenSearch: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onPullRefresh: () -> Unit = {},
 ) {
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = onPullRefresh,
+        modifier = modifier.fillMaxSize().background(PageBg),
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(PageBg)
             .verticalScroll(rememberScrollState())
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,6 +108,7 @@ fun ReportsScreen(
                 }
             }
         }
+    }
     }
 }
 

@@ -57,6 +57,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.LedureCareLogo
+import com.cinntra.ledurecare.feature.auth.domain.UserRole
 import com.cinntra.ledurecare.feature.dealers.ui.DealersRoute
 import com.cinntra.ledurecare.feature.audit.ui.AuditDestination
 import com.cinntra.ledurecare.feature.audit.ui.AuditFileDestination
@@ -80,6 +81,9 @@ fun HomeRoute(
 ) {
     val user by viewModel.user.collectAsStateWithLifecycle()
     val tabController = rememberNavController()
+    // What the user sees depends on the role; the first tab is where the app opens.
+    val tabs = tabsFor(UserRole.of(user))
+    val startTab = tabs.first().route
     ExitOnDoubleBack(tabController)
 
     Scaffold(
@@ -91,11 +95,16 @@ fun HomeRoute(
                 onSignOut = { viewModel.onLogout(onLoggedOut) },
             )
         },
-        bottomBar = { LedureBottomBar(tabController) },
+        bottomBar = { if (tabs.size > 1) LedureBottomBar(tabController, tabs) },
     ) { padding ->
+        // The start screen depends on the role, so wait until the signed-in user is known.
+        if (user == null) {
+            Box(Modifier.fillMaxSize().padding(padding))
+            return@Scaffold
+        }
         NavHost(
             navController = tabController,
-            startDestination = PlanGraph,
+            startDestination = startTab,
             modifier = Modifier.padding(padding),
         ) {
             navigation<PlanGraph>(startDestination = PlanHomeDestination) {
@@ -197,10 +206,10 @@ private fun LedureTopBar(subtitle: String, onSignOut: () -> Unit) {
 }
 
 @Composable
-private fun LedureBottomBar(navController: androidx.navigation.NavHostController) {
+private fun LedureBottomBar(navController: androidx.navigation.NavHostController, tabs: List<HomeTab>) {
     val destination = navController.currentBackStackEntryAsState().value?.destination
     NavigationBar(containerColor = Color.White) {
-        HomeTabs.forEach { tab ->
+        tabs.forEach { tab ->
             val selected = destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
             NavigationBarItem(
                 selected = selected,

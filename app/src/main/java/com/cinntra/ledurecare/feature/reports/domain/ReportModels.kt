@@ -70,6 +70,15 @@ data class DliItem(
     val qty: Int,
     val approved: Int?,
     val rejected: Int?,
+    val totalApproved: Int? = null,
+    /** Manufacturing date as shown to people, e.g. "Q1-2026" or "Jul-2018". */
+    val mfgLabel: String = "",
+    /** null when the server did not say. */
+    val inWarranty: Boolean? = null,
+    val remark: String = "",
+    val condition: String = "",
+    /** The server's id of the item; the warehouse reports on each item by it. */
+    val id: Int = 0,
 )
 
 enum class StepState { Done, Current, Upcoming }
@@ -98,6 +107,34 @@ data class DliDetail(
     val items: List<DliItem>,
     val attachments: List<Attachment>,
     val tracker: List<TrackerStep>,
+    val address: String = "",
+    val salesPerson: String = "",
+    val inspectionDate: LocalDate? = null,
+    /** When the DLI was submitted, in the device time zone. */
+    val submittedAt: java.time.ZonedDateTime? = null,
+    /** What the coordinator entered when the goods were sent; null before the dispatch. */
+    val dispatch: DispatchInfo? = null,
+    /** What the warehouse noted on delivery. */
+    val deliveryRemarks: String = "",
+)
+
+/** The dispatch of a DLI as the server stored it. */
+data class DispatchInfo(
+    val lrNumber: String,
+    val transporter: String,
+    val date: LocalDate?,
+    val pickupDate: LocalDate?,
+    val remarks: String,
+    val attachments: List<Attachment>,
 )
 
 data class StatusChange(val toStatus: String, val date: LocalDate)
+
+/** What the service coordinator enters when dispatching a DLI. [images] go up as dispatch attachments. */
+data class DispatchInput(
+    val transporter: String,
+    val lrNumber: String,
+    val pickupDate: LocalDate,
+    val remarks: String,
+    val images: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile> = emptyList(),
+)

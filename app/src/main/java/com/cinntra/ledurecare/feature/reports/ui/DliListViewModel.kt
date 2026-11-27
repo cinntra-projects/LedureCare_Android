@@ -11,6 +11,7 @@ import com.cinntra.ledurecare.feature.reports.domain.DliFilter
 import com.cinntra.ledurecare.feature.reports.domain.ReturnView
 import java.time.LocalDate
 import com.cinntra.ledurecare.feature.reports.domain.GetDlisUseCase
+import com.cinntra.ledurecare.feature.reports.domain.ReportsInvalidator
 import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -71,6 +72,7 @@ class DliListViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getDlis: GetDlisUseCase,
     authRepository: AuthRepository,
+    invalidator: ReportsInvalidator,
 ) : ViewModel() {
 
     // Navigation arguments, stored under their property names (see DliListRoute).
@@ -91,6 +93,8 @@ class DliListViewModel @Inject constructor(
                 _state.update { it.copy(isServiceEngineer = user?.roleCode == SERVICE_ENGINEER_ROLE) }
             }
         }
+        // A dispatch or delivery was submitted from a detail screen: the list may have changed, so load it again.
+        viewModelScope.launch { invalidator.changes.collect { load() } }
         load()
     }
 

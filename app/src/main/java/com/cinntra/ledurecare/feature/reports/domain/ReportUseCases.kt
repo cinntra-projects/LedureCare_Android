@@ -15,3 +15,20 @@ class GetDlisUseCase @Inject constructor(private val repository: DliRepository) 
 class GetDliDetailUseCase @Inject constructor(private val repository: DliRepository) {
     suspend operator fun invoke(id: Int): AppResult<DliDetail> = repository.getDli(id)
 }
+
+class SubmitDispatchUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, input: DispatchInput): AppResult<Unit> = repository.submitDispatch(id, input)
+}
+
+class MarkDeliveredUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, remarks: String): AppResult<Unit> = repository.markDelivered(id, remarks)
+}
+
+class UploadProofUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, stage: String, files: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile>): AppResult<Unit> =
+        repository.uploadProof(id, stage, files)
+}
+
+class SubmitWarehouseAuditUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, input: WarehouseAuditInput): AppResult<Unit> = repository.submitWarehouseAudit(id, input)
+}

@@ -40,7 +40,7 @@ class ReturnListPageTest {
           ]}, "errors": {}}
     """.trimIndent()
 
-    private fun repo(api: ReturnsApi) = DliRepositoryImpl(api, json, clock, Dispatchers.Unconfined)
+    private fun repo(api: ReturnsApi) = DliRepositoryImpl(api, json, clock, io.mockk.mockk(relaxed = true), Dispatchers.Unconfined)
 
     @Test
     fun `a live page maps its entries and paging, skipping drafts and unknown statuses`() = runTest {
