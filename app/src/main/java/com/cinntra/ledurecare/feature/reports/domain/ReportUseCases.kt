@@ -32,3 +32,8 @@ class UploadProofUseCase @Inject constructor(private val repository: DliReposito
 class SubmitWarehouseAuditUseCase @Inject constructor(private val repository: DliRepository) {
     suspend operator fun invoke(id: Int, input: WarehouseAuditInput): AppResult<Unit> = repository.submitWarehouseAudit(id, input)
 }
+
+class SubmitAdminDecisionUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, approve: Boolean, remarks: String): AppResult<Unit> =
+        repository.submitAdminDecision(id, approve, remarks)
+}

@@ -54,6 +54,7 @@ import com.cinntra.ledurecare.core.ui.numericDate
 import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
+import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import com.cinntra.ledurecare.ui.theme.BpCodeBg
 import com.cinntra.ledurecare.ui.theme.BpCodeText
 import com.cinntra.ledurecare.ui.theme.FieldBg
@@ -80,9 +81,25 @@ internal fun CoordinatorReview(
     onChangeDeliveryRemarks: (String) -> Unit = {},
     onMarkDelivered: () -> Unit = {},
     warehouse: WarehouseActions = WarehouseActions(),
+    admin: AdminActions = AdminActions(),
 ) {
     DealerAuditCard(detail, state.challanUrl, onOpenAttachment)
-    if (state.isWarehousePending) {
+    if (state.isAdminReview) {
+        // Each stage adds what has been done in it: dispatch, then the warehouse check, then the decision.
+        if (detail.status != ReturnStatus.Coord) {
+            DispatchSummaryCard(detail, onOpenAttachment, showDeliveryRemarks = detail.status == ReturnStatus.Wh)
+        }
+        if (detail.status == ReturnStatus.Acc || detail.status == ReturnStatus.Cn) {
+            // At accounts and after: everything up to the warehouse check, then the admin's decisions, then accounts' review.
+            detail.warehouseCheck?.let { WarehouseCheckSummaryCard(it, onOpenAttachment) }
+            if (detail.adminDecisions.isNotEmpty()) AdminDecisionsCard(detail.adminDecisions)
+            if (detail.status == ReturnStatus.Cn) detail.accountsReview?.let { AccountsReviewCard(it) }
+        }
+        if (detail.status == ReturnStatus.AdminApproval) {
+            detail.warehouseCheck?.let { WarehouseCheckSummaryCard(it, onOpenAttachment) }
+            AdminApprovalCard(state.adminRemarks, state.showAdminError, state.isDeciding, admin.onChangeRemarks, admin.onApprove, admin.onReject)
+        }
+    } else if (state.isWarehousePending) {
         DispatchSummaryCard(detail, onOpenAttachment, showDeliveryRemarks = true)
         WarehouseCheckCard(detail, state, warehouse.onChange, warehouse.onSearch, warehouse.onClearSearch, warehouse.onComplete)
     } else if (state.isCoordinatorTransit || state.isWarehouseTransit) {
@@ -448,4 +465,11 @@ data class WarehouseActions(
     val onSearch: (String) -> Unit = {},
     val onClearSearch: () -> Unit = {},
     val onComplete: () -> Unit = {},
+)
+
+/** What the admin's approval card can do; all of it lives in the view model. */
+data class AdminActions(
+    val onChangeRemarks: (String) -> Unit = {},
+    val onApprove: () -> Unit = {},
+    val onReject: () -> Unit = {},
 )

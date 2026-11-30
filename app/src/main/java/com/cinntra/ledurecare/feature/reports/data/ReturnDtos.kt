@@ -24,6 +24,16 @@ data class ReturnListDto(
 @Serializable
 data class ReturnItemDto(
     val id: Int? = null,
+    // What the warehouse recorded for this item.
+    @SerialName("billing_qty") val billingQty: Int? = null,
+    @SerialName("billing_unit_price") val billingUnitPrice: String? = null,
+    @SerialName("billing_amount") val billingAmount: String? = null,
+    @SerialName("is_checked") val isChecked: Boolean = false,
+    @SerialName("is_added_by_warehouse") val isAddedByWarehouse: Boolean = false,
+    @SerialName("received_qty") val receivedQty: Int? = null,
+    @SerialName("received_condition_name") val receivedConditionName: String? = null,
+    @SerialName("mismatch_remarks") val mismatchRemarks: String? = null,
+    @SerialName("issue_nature") val issueNature: String? = null,
     @SerialName("item_code") val itemCode: String? = null,
     @SerialName("item_name") val itemName: String? = null,
     val qty: Int = 0,
@@ -87,6 +97,9 @@ data class ReturnDetailDto(
     val dispatch: JsonObject? = null,
     val delivered: JsonObject? = null,
     @SerialName("warehouse_receipt") val warehouseReceipt: JsonObject? = null,
+    @SerialName("warehouse_check") val warehouseCheck: JsonObject? = null,
+    @SerialName("accounts_review") val accountsReview: JsonObject? = null,
+    @SerialName("last_admin_decision") val lastAdminDecision: List<JsonObject> = emptyList(),
     val sla: JsonObject? = null,
 )
 
@@ -96,6 +109,7 @@ data class TrackerEntryDto(
     val status: String? = null,
     val state: String? = null,
     val at: String? = null,
+    @SerialName("changed_by") val changedBy: String? = null,
 )
 
 @Serializable
@@ -116,3 +130,7 @@ data class DispatchRequest(
 /** Body of `POST api/returns/{id}/mark-delivered/`. */
 @Serializable
 data class MarkDeliveredRequest(val remarks: String = "")
+
+/** Body of `POST api/returns/{id}/admin-decision/`: [action] is "approve" or "reject". */
+@Serializable
+data class AdminDecisionRequest(val action: String, val remarks: String)

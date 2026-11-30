@@ -122,6 +122,11 @@ fun DliDetailRoute(
             onClearSearch = viewModel::clearProductResults,
             onComplete = viewModel::completeWarehouseCheck,
         ),
+        admin = AdminActions(
+            onChangeRemarks = viewModel::changeAdminRemarks,
+            onApprove = viewModel::approve,
+            onReject = viewModel::reject,
+        ),
         onOpenAttachment = { attachment ->
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolveUrl(attachment.url))))
@@ -149,6 +154,7 @@ fun DliDetailScreen(
     onChangeDeliveryRemarks: (String) -> Unit = {},
     onMarkDelivered: () -> Unit = {},
     warehouse: WarehouseActions = WarehouseActions(),
+    admin: AdminActions = AdminActions(),
 ) {
     val detail = state.detail
     Column(
@@ -177,9 +183,9 @@ fun DliDetailScreen(
         when {
             state.isLoading -> LoadingBox()
             state.error != null -> ErrorBox(state.error, onRetry)
-            detail != null && (state.isCoordinatorReview || state.isCoordinatorTransit || state.isWarehouseTransit || state.isWarehousePending) -> {
+            detail != null && (state.isCoordinatorReview || state.isCoordinatorTransit || state.isWarehouseTransit || state.isWarehousePending || state.isAdminReview) -> {
                 StageBanner(detail)
-                CoordinatorReview(detail, state, onChangeDispatch, onSubmitDispatch, onOpenAttachment, onChangeDeliveryRemarks, onMarkDelivered, warehouse)
+                CoordinatorReview(detail, state, onChangeDispatch, onSubmitDispatch, onOpenAttachment, onChangeDeliveryRemarks, onMarkDelivered, warehouse, admin)
             }
             detail != null -> {
                 StageBanner(detail)

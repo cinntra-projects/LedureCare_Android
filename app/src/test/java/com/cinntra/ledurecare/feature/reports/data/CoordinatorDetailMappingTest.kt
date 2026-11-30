@@ -84,4 +84,73 @@ class CoordinatorDetailMappingTest {
         assertEquals(LocalDate.of(2026, 10, 28), detail.dispatch!!.pickupDate)
         assertEquals("test", detail.deliveryRemarks)
     }
+
+    @Test
+    fun `the warehouse check is read from the receipt and the per item received fields`() {
+        val dto = json.decodeFromString(
+            ReturnDetailDto.serializer(),
+            """{"id": 9, "status": "admin_approval",
+                "items": [
+                  {"id": 1, "item_code": "11357", "item_name": "200w Curvy Highbay", "qty": 1, "condition_name": "Transit Damage",
+                   "mfg_type": "QTR", "mfg_quarter": 4, "mfg_year": 2025, "warranty_status": "IN_WARRANTY",
+                   "is_checked": true, "received_qty": 245, "received_condition_name": "Used", "mismatch_remarks": "short", "issue_nature": "qty"},
+                  {"id": 2, "item_code": "X9", "item_name": "Extra", "qty": 3, "is_added_by_warehouse": true, "received_qty": 3}],
+                "warehouse_receipt": {"mrn_no": "215767", "received_at": "2026-11-30T06:19:00Z", "remarks": "nomode",
+                                      "attachments": [{"id": 2, "url": "/media/a.png", "original_name": "mrn.png", "content_type": "image/png"}]}}""",
+        )
+        val check = dto.toDomain(json, emptyList(), null, LocalDate.of(2026, 11, 30))!!.warehouseCheck!!
+
+        assertEquals("215767", check.mrn)
+        assertEquals("nomode", check.remarks)
+        assertEquals(1, check.attachments.size)
+        assertNotNull(check.checkedAt)
+        val first = check.items[0]
+        assertEquals(true, first.checked)
+        assertEquals("Q4-2025", first.mfgLabel)
+        assertEquals(245, first.receivedQty)
+        assertEquals("Used", first.receivedCondition)
+        assertEquals("short", first.remark)
+        val added = check.items[1]
+        assertEquals(true, added.addedByWarehouse)
+        assertEquals(null, added.auditQty) // not on the audit
+    }
+
+    @Test
+    fun `a DLI without a warehouse receipt has no warehouse check`() {
+        val dto = json.decodeFromString(ReturnDetailDto.serializer(), """{"id": 9, "status": "coord", "warehouse_receipt": null}""")
+        assertEquals(null, dto.toDomain(json, emptyList(), null, LocalDate.of(2026, 11, 30))!!.warehouseCheck)
+    }
+
+    @Test
+    fun `the admin decisions and the accounts review are read from a credit note DLI`() {
+        val dto = json.decodeFromString(
+            ReturnDetailDto.serializer(),
+            """{"id": 23, "status": "cn",
+                "tracker": [{"status": "acc", "state": "completed", "at": "2026-10-28T09:53:38Z", "changed_by": "Admin"},
+                            {"status": "cn", "state": "current", "at": "2026-11-26T07:01:01.769015Z", "changed_by": "Accounts"}],
+                "last_admin_decision": [{"decision": "APPROVED", "remarks": "", "decided_at": "2026-10-28T09:53:38.394422Z"},
+                                        {"decision": "REJECTED", "remarks": "no", "decided_at": "2026-10-27T10:00:30Z"}],
+                "accounts_review": {"head_discount_pct": 10.0, "subtotal": 864.0, "head_discount_amount": 86.4, "final_price": 777.6,
+                  "lines": [{"return_item_id": 40, "item_code": "30653FG", "item_name": "12W Air Downlight Black (N.W.)", "audit_qty": 2,
+                             "accepted_qty": 2, "qty": 2, "price": 480.0, "item_discount_pct": 10.0, "line_amount": 864.0, "amount": 864.0,
+                             "warehouse_location": "patna", "sap_location_code": "133-P", "tax_code": "IGST0"}],
+                  "is_draft": false, "remarks": "", "original_ref_no": "980809"}}""",
+        )
+        val detail = dto.toDomain(json, emptyList(), null, LocalDate.of(2026, 11, 30))!!
+
+        assertEquals(listOf(true, false), detail.adminDecisions.map { it.approved })
+        val review = detail.accountsReview!!
+        assertEquals("Accounts", review.approvedBy) // from the credit-note step of the tracker
+        assertNotNull(review.reviewedAt)
+        assertEquals("777.6", review.finalPrice)
+        assertEquals("10.0", review.headDiscountPercent)
+        val line = review.lines.single()
+        assertEquals("30653FG", line.code)
+        assertEquals("2", line.acceptedQty)
+        assertEquals("480.0", line.price)
+        assertEquals("10.0", line.itemDiscountPercent)
+        assertEquals("IGST0", line.taxCode)
+        assertEquals("864.0", line.total)
+        assertEquals("patna", line.warehouse)
+    }
 }

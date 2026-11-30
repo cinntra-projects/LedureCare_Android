@@ -19,6 +19,7 @@ import com.cinntra.ledurecare.feature.reports.domain.DispatchInput
 import com.cinntra.ledurecare.feature.reports.domain.GetDliDetailUseCase
 import com.cinntra.ledurecare.feature.reports.domain.MarkDeliveredUseCase
 import com.cinntra.ledurecare.feature.reports.domain.ReportsInvalidator
+import com.cinntra.ledurecare.feature.reports.domain.SubmitAdminDecisionUseCase
 import com.cinntra.ledurecare.feature.reports.domain.SubmitDispatchUseCase
 import com.cinntra.ledurecare.feature.reports.domain.SubmitWarehouseAuditUseCase
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseAddedInput
@@ -102,6 +103,10 @@ data class DliDetailUiState(
     val warehouse: WarehouseCheckForm = WarehouseCheckForm(),
     val showWarehouseErrors: Boolean = false,
     val isSubmittingWarehouse: Boolean = false,
+    /** The admin's note on the DLI: required to reject, optional to approve. */
+    val adminRemarks: String = "",
+    val showAdminError: Boolean = false,
+    val isDeciding: Boolean = false,
     val productResults: List<Product> = emptyList(),
     val isSearchingProducts: Boolean = false,
     /** Set after a Mark-as-delivered tap with empty remarks, so the field shows its error. */
@@ -125,6 +130,16 @@ data class DliDetailUiState(
     val isWarehousePending: Boolean
         get() = role == UserRole.Warehouse && detail?.status == ReturnStatus.Wh
 
+    /**
+     * The admin opening a DLI that has not reached accounts yet sees what has been done so far, stage by stage:
+     * the audit, then the dispatch, then the warehouse check and the approval form. Later stages keep the normal layout.
+     */
+    val isAdminReview: Boolean
+        get() = role == UserRole.Admin && detail?.status in setOf(
+            ReturnStatus.Coord, ReturnStatus.Transit, ReturnStatus.Wh, ReturnStatus.AdminApproval,
+            ReturnStatus.Acc, ReturnStatus.Cn,
+        )
+
     /** The MRN number is filled in and every audited item is ticked. */
     val warehouseCheckComplete: Boolean
         get() = warehouse.mrn.isNotBlank() &&
@@ -142,6 +157,7 @@ class DliDetailViewModel @Inject constructor(
     private val invalidator: ReportsInvalidator,
     private val searchItems: SearchProductsUseCase,
     private val submitWarehouseAuditUseCase: SubmitWarehouseAuditUseCase,
+    private val submitAdminDecisionUseCase: SubmitAdminDecisionUseCase,
 ) : ViewModel() {
 
     private val id: Int = checkNotNull(savedStateHandle.get<Int>("id")) { "DLI id missing" }
@@ -185,6 +201,42 @@ class DliDetailViewModel @Inject constructor(
                     load()
                 }
                 is AppResult.Failure -> _state.update { it.copy(isSubmitting = false, submitError = result.error) }
+            }
+        }
+    }
+
+    fun changeAdminRemarks(text: String) = _state.update { it.copy(adminRemarks = text, showAdminError = false) }
+
+    /** Approving sends the DLI to accounts; the remark is optional. */
+    fun approve() = decide(approve = true)
+
+    /** Rejecting sends the DLI back for a re-audit and needs a remark. */
+    fun reject() {
+        if (_state.value.adminRemarks.isBlank()) {
+            _state.update { it.copy(showAdminError = true) }
+            return
+        }
+        decide(approve = false)
+    }
+
+    private fun decide(approve: Boolean) {
+        val current = _state.value
+        if (current.isDeciding) return
+        _state.update { it.copy(isDeciding = true, showAdminError = false) }
+        viewModelScope.launch {
+            when (val result = submitAdminDecisionUseCase(id, approve, current.adminRemarks)) {
+                is AppResult.Success -> {
+                    _state.update {
+                        it.copy(
+                            isDeciding = false,
+                            adminRemarks = "",
+                            message = if (approve) R.string.admin_approved else R.string.admin_rejected,
+                        )
+                    }
+                    invalidator.invalidate()
+                    load()
+                }
+                is AppResult.Failure -> _state.update { it.copy(isDeciding = false, submitError = result.error) }
             }
         }
     }

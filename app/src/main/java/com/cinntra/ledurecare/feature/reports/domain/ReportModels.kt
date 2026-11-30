@@ -79,6 +79,13 @@ data class DliItem(
     val condition: String = "",
     /** The server's id of the item; the warehouse reports on each item by it. */
     val id: Int = 0,
+    // What accounts billed for the item (shown in the accounts review).
+    val billingQty: Int? = null,
+    val unitPrice: String = "",
+    val itemDiscount: String = "",
+    val taxCode: String = "",
+    val billingUnitPrice: String = "",
+    val billingAmount: String = "",
 )
 
 enum class StepState { Done, Current, Upcoming }
@@ -116,6 +123,70 @@ data class DliDetail(
     val dispatch: DispatchInfo? = null,
     /** What the warehouse noted on delivery. */
     val deliveryRemarks: String = "",
+    /** The warehouse's check of the material; null until the warehouse has submitted it. */
+    val warehouseCheck: WarehouseCheckInfo? = null,
+    /** The admin's earlier approve / reject decisions, latest first. */
+    val adminDecisions: List<AdminDecision> = emptyList(),
+    /** Accounts' review of the amounts; null until accounts has submitted it. */
+    val accountsReview: AccountsReview? = null,
+)
+
+/** One approve or reject decision of the admin. */
+data class AdminDecision(
+    val approved: Boolean,
+    val remarks: String,
+    val decidedAt: java.time.ZonedDateTime?,
+)
+
+/**
+ * Accounts' review: the totals and a line per item (amounts are kept as the server's numbers, to be shown as money).
+ * Who approved and when come from the credit-note step of the tracker.
+ */
+data class AccountsReview(
+    val approvedBy: String,
+    val reviewedAt: java.time.ZonedDateTime?,
+    val subtotal: String,
+    val headDiscountPercent: String,
+    val headDiscountAmount: String,
+    val finalPrice: String,
+    val lines: List<AccountsLine>,
+)
+
+data class AccountsLine(
+    val code: String,
+    val name: String,
+    val auditQty: String,
+    val acceptedQty: String,
+    val price: String,
+    val itemDiscountPercent: String,
+    val taxCode: String,
+    val total: String,
+    val warehouse: String,
+)
+
+/** What the warehouse recorded when it checked the material (the admin reviews it). */
+data class WarehouseCheckInfo(
+    val mrn: String,
+    val checkedAt: java.time.ZonedDateTime?,
+    val remarks: String,
+    val attachments: List<Attachment>,
+    val items: List<WarehouseCheckItem>,
+)
+
+/** One line of the warehouse check. [addedByWarehouse] marks material that was not on the audit. */
+data class WarehouseCheckItem(
+    val code: String,
+    val name: String,
+    val checked: Boolean,
+    val auditQty: Int?,
+    val mfgLabel: String,
+    val condition: String,
+    val inWarranty: Boolean?,
+    val receivedQty: Int?,
+    val receivedCondition: String,
+    val remark: String,
+    val issue: String,
+    val addedByWarehouse: Boolean,
 )
 
 /** The dispatch of a DLI as the server stored it. */

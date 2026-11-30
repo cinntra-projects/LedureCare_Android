@@ -73,6 +73,11 @@ class DliRepositoryImpl @Inject constructor(
             ?: throw IllegalStateException("Unknown DLI status")
     }
 
+    override suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit> = safeCall(io) {
+        api.adminDecision(id, AdminDecisionRequest(if (approve) "approve" else "reject", remarks.trim()))
+        Unit
+    }
+
     override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> = safeCall(io) {
         api.markDelivered(id, MarkDeliveredRequest(remarks.trim()))
         Unit

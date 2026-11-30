@@ -1,5 +1,8 @@
 package com.cinntra.ledurecare.feature.reports.data
 
+import com.cinntra.ledurecare.feature.reports.domain.AccountsReview
+import com.cinntra.ledurecare.feature.reports.domain.AccountsLine
+import com.cinntra.ledurecare.feature.reports.domain.AdminDecision
 import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.AttachmentKind
 import com.cinntra.ledurecare.feature.reports.domain.Dli
@@ -8,6 +11,8 @@ import com.cinntra.ledurecare.feature.reports.domain.DliItem
 import com.cinntra.ledurecare.feature.reports.domain.DispatchInfo
 import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import com.cinntra.ledurecare.feature.reports.domain.StatusChange
+import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckInfo
+import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckItem
 import com.cinntra.ledurecare.feature.reports.domain.buildTracker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -111,6 +116,9 @@ internal fun ReturnDetailDto.toDomain(
         submittedAt = createdAt?.let { runCatching { java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.systemDefault()) }.getOrNull() },
         dispatch = dispatch.toDispatchInfo(json),
         deliveryRemarks = delivered.text("remarks"),
+        warehouseCheck = warehouseReceipt.toWarehouseCheck(json, items),
+        adminDecisions = lastAdminDecision.mapNotNull { it.toAdminDecision() },
+        accountsReview = accountsReview.toAccountsReview(tracker.firstOrNull { it.status == ReturnStatus.Cn.code }),
     )
 }
 
@@ -137,6 +145,12 @@ internal fun ReturnItemDto.toDliItem(): DliItem {
         inWarranty = inWarranty,
         remark = (if (inWarranty == false) warrantyRemarks?.takeIf { it.isNotBlank() } ?: remarks else remarks).orEmpty(),
         condition = conditionName.orEmpty(),
+        billingQty = billingQty,
+        unitPrice = unitPrice.orEmpty(),
+        itemDiscount = itemDiscount.orEmpty(),
+        taxCode = taxCode.orEmpty(),
+        billingUnitPrice = billingUnitPrice.orEmpty(),
+        billingAmount = billingAmount.orEmpty(),
     )
 }
 
@@ -156,5 +170,88 @@ internal fun JsonObject?.toDispatchInfo(json: Json): DispatchInfo? {
         pickupDate = parseDate(text("pickup_date")),
         remarks = text("remarks"),
         attachments = attachments(json).mapNotNull { it.toDomain(isAuditForm = false) },
+    )
+}
+
+/**
+ * The warehouse's check: the receipt (`warehouse_receipt`: MRN, time, remarks, files) plus what it found per item,
+ * which the detail answer carries on each item as `received_*`, `is_checked` and `is_added_by_warehouse`.
+ * Null until the warehouse has submitted a receipt.
+ */
+internal fun JsonObject?.toWarehouseCheck(json: Json, auditItems: List<ReturnItemDto>): WarehouseCheckInfo? {
+    if (this == null || isEmpty()) return null
+    return WarehouseCheckInfo(
+        mrn = text("mrn_no", "mrn"),
+        checkedAt = text("received_at", "created_at").takeIf { it.isNotEmpty() }?.let {
+            runCatching { java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.systemDefault()) }.getOrNull()
+        },
+        remarks = text("remarks"),
+        attachments = attachments(json).mapNotNull { it.toDomain(isAuditForm = false) },
+        items = auditItems.map { it.toCheckItem() },
+    )
+}
+
+private fun ReturnItemDto.toCheckItem(): WarehouseCheckItem {
+    val audit = toDliItem()
+    return WarehouseCheckItem(
+        code = audit.code,
+        name = audit.name,
+        checked = isChecked,
+        auditQty = if (isAddedByWarehouse) null else qty,
+        mfgLabel = audit.mfgLabel,
+        condition = audit.condition,
+        inWarranty = audit.inWarranty,
+        receivedQty = receivedQty,
+        receivedCondition = receivedConditionName.orEmpty(),
+        remark = mismatchRemarks.orEmpty(),
+        issue = issueNature.orEmpty(),
+        addedByWarehouse = isAddedByWarehouse,
+    )
+}
+
+private fun String.toZoned(): java.time.ZonedDateTime? =
+    takeIf { it.isNotEmpty() }?.let {
+        runCatching { java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.systemDefault()) }.getOrNull()
+    }
+
+/** One entry of `last_admin_decision`: `decision` ("APPROVED" or "REJECTED"), `remarks`, `decided_at`. */
+internal fun JsonObject.toAdminDecision(): AdminDecision? {
+    val decision = text("decision", "action").takeIf { it.isNotEmpty() } ?: return null
+    return AdminDecision(
+        approved = decision.startsWith("approv", ignoreCase = true),
+        remarks = text("remarks"),
+        decidedAt = text("decided_at", "created_at").toZoned(),
+    )
+}
+
+/**
+ * The `accounts_review` object: the totals (`subtotal`, `head_discount_pct`, `head_discount_amount`, `final_price`) and
+ * `lines`, one per item. It does not say who approved it or when; that is the credit-note step of the tracker ([step]).
+ */
+internal fun JsonObject?.toAccountsReview(step: TrackerEntryDto?): AccountsReview? {
+    if (this == null || isEmpty()) return null
+    val lines = (this["lines"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { element ->
+        (element as? JsonObject)?.let { line ->
+            AccountsLine(
+                code = line.text("item_code"),
+                name = line.text("item_name"),
+                auditQty = line.text("audit_qty"),
+                acceptedQty = line.text("accepted_qty", "qty"),
+                price = line.text("price"),
+                itemDiscountPercent = line.text("item_discount_pct", "item_discount_percent"),
+                taxCode = line.text("tax_code"),
+                total = line.text("line_amount", "amount"),
+                warehouse = line.text("warehouse_location", "warehouse"),
+            )
+        }
+    }
+    return AccountsReview(
+        approvedBy = step?.changedBy.orEmpty(),
+        reviewedAt = step?.at.orEmpty().toZoned(),
+        subtotal = text("subtotal", "sub_total"),
+        headDiscountPercent = text("head_discount_pct", "head_discount_percent"),
+        headDiscountAmount = text("head_discount_amount"),
+        finalPrice = text("final_price", "final_amount"),
+        lines = lines,
     )
 }

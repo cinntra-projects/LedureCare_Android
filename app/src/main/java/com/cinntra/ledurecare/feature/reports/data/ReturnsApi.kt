@@ -48,6 +48,10 @@ interface ReturnsApi {
     @POST("api/returns/{id}/mark-delivered/")
     suspend fun markDelivered(@Path("id") id: Int, @Body body: MarkDeliveredRequest): JsonElement
 
+    /** The admin approves (the DLI goes to accounts) or rejects it (back for a re-audit). */
+    @POST("api/returns/{id}/admin-decision/")
+    suspend fun adminDecision(@Path("id") id: Int, @Body body: AdminDecisionRequest): JsonElement
+
     /** The warehouse reports what it found and sends the DLI on to admin approval. */
     @POST("api/returns/{id}/warehouse-audit/")
     suspend fun warehouseAudit(@Path("id") id: Int, @Body body: WarehouseAuditRequest): JsonElement

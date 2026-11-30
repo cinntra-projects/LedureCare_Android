@@ -28,6 +28,11 @@ class FakeDliRepository @Inject constructor() : DliRepository {
         return AppResult.Success(Unit)
     }
 
+    override suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit> {
+        delay(400)
+        return AppResult.Success(Unit)
+    }
+
     override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> {
         delay(400)
         return AppResult.Success(Unit)

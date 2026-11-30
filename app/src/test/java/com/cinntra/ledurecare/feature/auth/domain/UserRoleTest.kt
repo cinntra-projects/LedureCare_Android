@@ -2,6 +2,9 @@ package com.cinntra.ledurecare.feature.auth.domain
 
 import com.cinntra.ledurecare.feature.home.HomeTabs
 import com.cinntra.ledurecare.feature.home.tabsFor
+import com.cinntra.ledurecare.feature.home.SlaTab
+import com.cinntra.ledurecare.feature.home.UsersTab
+import com.cinntra.ledurecare.feature.home.WarehousesTab
 import com.cinntra.ledurecare.feature.reports.ui.ReportsGraph
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,9 +25,13 @@ class UserRoleTest {
     }
 
     @Test
-    fun `only a service engineer gets My Plan and My Dealers, every other role gets reports only`() {
+    fun `tabs by role`() {
         assertEquals(HomeTabs, tabsFor(UserRole.ServiceEngineer))
-        listOf(UserRole.ServiceCoordinator, UserRole.Warehouse, UserRole.Admin, UserRole.Accounts, UserRole.Other).forEach {
+        assertEquals(
+            listOf<Any>(ReportsGraph, SlaTab, UsersTab, WarehousesTab),
+            tabsFor(UserRole.Admin).map { it.route },
+        )
+        listOf(UserRole.ServiceCoordinator, UserRole.Warehouse, UserRole.Accounts, UserRole.Other).forEach {
             assertEquals(listOf<Any>(ReportsGraph), tabsFor(it).map { tab -> tab.route })
         }
     }

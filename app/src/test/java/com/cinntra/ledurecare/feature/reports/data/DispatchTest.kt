@@ -53,4 +53,21 @@ class DispatchTest {
         assertTrue(repo.markDelivered(27, " test remarks ") is AppResult.Success)
         coVerify { api.markDelivered(27, MarkDeliveredRequest("test remarks")) }
     }
+
+    @Test
+    fun `the admin decision sends the action and the remarks`() = runTest {
+        assertEquals(
+            """{"action":"approve","remarks":"test"}""",
+            json.encodeToString(AdminDecisionRequest.serializer(), AdminDecisionRequest("approve", "test")),
+        )
+        val api = mockk<ReturnsApi>()
+        coEvery { api.adminDecision(any(), any()) } returns JsonNull
+        val repo = DliRepositoryImpl(api, json, Clock.systemUTC(), mockk(relaxed = true), Dispatchers.Unconfined)
+
+        assertTrue(repo.submitAdminDecision(55, true, " test ") is AppResult.Success)
+        assertTrue(repo.submitAdminDecision(55, false, "no") is AppResult.Success)
+
+        coVerify { api.adminDecision(55, AdminDecisionRequest("approve", "test")) }
+        coVerify { api.adminDecision(55, AdminDecisionRequest("reject", "no")) }
+    }
 }

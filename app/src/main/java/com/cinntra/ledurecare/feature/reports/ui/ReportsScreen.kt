@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,9 +99,9 @@ fun ReportsScreen(
             state.isLoading -> LoadingBox()
             state.error != null -> ErrorBox(state.error, onRetry)
             else -> state.summaries.chunked(2).forEach { pair ->
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { summary ->
-                        StageCard(summary, { onOpenStage(summary.status) }, Modifier.weight(1f).fillMaxHeight())
+                        StageCard(summary, { onOpenStage(summary.status) }, Modifier.weight(1f))
                     }
                     if (pair.size == 1) Box(Modifier.weight(1f))
                 }
@@ -192,7 +191,7 @@ private fun StageCard(summary: StageSummary, onClick: () -> Unit, modifier: Modi
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(stringResource(summary.status.ownerRes), fontSize = 11.sp, color = secondary)
+            Text(stringResource(summary.status.ownerRes), fontSize = 11.sp, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))

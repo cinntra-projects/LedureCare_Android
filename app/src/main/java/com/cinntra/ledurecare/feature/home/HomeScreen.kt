@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +58,9 @@ import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.LedureCareLogo
 import com.cinntra.ledurecare.feature.auth.domain.UserRole
 import com.cinntra.ledurecare.feature.dealers.ui.DealersRoute
+import com.cinntra.ledurecare.feature.admin.ui.SlaRoute
+import com.cinntra.ledurecare.feature.admin.ui.UsersRoute
+import com.cinntra.ledurecare.feature.admin.ui.WarehousesRoute
 import com.cinntra.ledurecare.feature.audit.ui.AuditDestination
 import com.cinntra.ledurecare.feature.audit.ui.AuditFileDestination
 import com.cinntra.ledurecare.feature.audit.ui.AuditFileRoute
@@ -136,6 +138,9 @@ fun HomeRoute(
                 }
             }
             composable<DealersTab> { DealersRoute() }
+            composable<SlaTab> { SlaRoute() }
+            composable<UsersTab> { UsersRoute() }
+            composable<WarehousesTab> { WarehousesRoute() }
             reportsGraph(tabController, onEditDli = { tabController.navigate(AuditDestination(returnId = it)) })
         }
     }
@@ -181,9 +186,6 @@ private fun LedureTopBar(subtitle: String, onSignOut: () -> Unit) {
             if (subtitle.isNotBlank()) {
                 Text(subtitle, fontSize = 10.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        }
-        IconButton(onClick = {}) {
-            Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.home_notifications), tint = Color.White)
         }
         Box {
             IconButton(

@@ -48,6 +48,9 @@ interface DliRepository {
     /** Confirms the consignment reached the warehouse, with the coordinator's remarks. */
     suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit>
 
+    /** The admin approves or rejects the DLI, with remarks (required to reject). */
+    suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit>
+
     /** Sends the warehouse check, then uploads its proof files. */
     suspend fun submitWarehouseAudit(id: Int, input: WarehouseAuditInput): AppResult<Unit>
 
