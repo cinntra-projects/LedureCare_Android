@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,6 +82,7 @@ import com.cinntra.ledurecare.ui.theme.Ink
 import com.cinntra.ledurecare.ui.theme.Muted
 import com.cinntra.ledurecare.ui.theme.PageBg
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomeRoute(
     onLoggedOut: () -> Unit,
@@ -85,6 +92,7 @@ fun HomeRoute(
     val tabController = rememberNavController()
     // What the user sees depends on the role; the first tab is where the app opens.
     val tabs = tabsFor(UserRole.of(user))
+    val imeVisible = WindowInsets.isImeVisible
     val startTab = tabs.first().route
     ExitOnDoubleBack(tabController)
 
@@ -97,7 +105,8 @@ fun HomeRoute(
                 onSignOut = { viewModel.onLogout(onLoggedOut) },
             )
         },
-        bottomBar = { if (tabs.size > 1) LedureBottomBar(tabController, tabs) },
+        // The bar is hidden while the keyboard is up, so the keyboard does not push it into the way of the form.
+        bottomBar = { if (tabs.size > 1 && !imeVisible) LedureBottomBar(tabController, tabs) },
     ) { padding ->
         // The start screen depends on the role, so wait until the signed-in user is known.
         if (user == null) {
@@ -107,7 +116,16 @@ fun HomeRoute(
         NavHost(
             navController = tabController,
             startDestination = startTab,
-            modifier = Modifier.padding(padding),
+            // With no bottom bar (one tab) nothing else keeps the content clear of the Android navigation buttons.
+            // The keyboard lifts the content so its buttons stay visible.
+            modifier = Modifier
+                .padding(padding)
+                .then(if (tabs.size > 1) Modifier else Modifier.navigationBarsPadding())
+                .imePadding(),
+            enterTransition = { fadeIn(tween(120)) },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { fadeIn(tween(120)) },
+            popExitTransition = { ExitTransition.None },
         ) {
             navigation<PlanGraph>(startDestination = PlanHomeDestination) {
                 composable<PlanHomeDestination> {

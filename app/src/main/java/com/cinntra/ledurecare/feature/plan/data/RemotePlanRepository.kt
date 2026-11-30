@@ -36,7 +36,12 @@ class RemotePlanRepository @Inject constructor(
     private val api: PlanApi,
     private val json: Json,
     @IoDispatcher private val io: CoroutineDispatcher,
-) : PlanRepository {
+) : PlanRepository, com.cinntra.ledurecare.core.session.SessionScoped {
+
+    override fun clearSessionData() {
+        doneIds.clear()
+        cache.value = emptyMap()
+    }
 
     private val cache = MutableStateFlow<Map<Long, PlannedVisit>>(emptyMap())
     private val doneIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()

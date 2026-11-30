@@ -55,11 +55,12 @@ private val DateTimeText: DateTimeFormatter get() = DateTimeFormatter.ofPattern(
 @Composable
 internal fun AdminDecisionsCard(decisions: List<AdminDecision>) {
     SectionCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CollapsibleColumn(header = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.accounts_decisions_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(stringResource(R.string.accounts_decisions_hint), fontSize = 11.sp, color = Muted)
             }
+        }) {
             decisions.forEachIndexed { index, decision ->
                 Column(
                     Modifier
@@ -104,7 +105,7 @@ private fun DecisionChip(approved: Boolean) {
 internal fun AccountsReviewCard(review: AccountsReview) {
     val reviewedAt = review.reviewedAt?.format(DateTimeText)
     SectionCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CollapsibleColumn(header = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.accounts_review_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 val by = review.approvedBy.ifBlank { stringResource(R.string.accounts_team) }
@@ -115,6 +116,7 @@ internal fun AccountsReviewCard(review: AccountsReview) {
                     color = Muted,
                 )
             }
+        }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LabelValue(stringResource(R.string.accounts_subtotal), money(review.subtotal))
                     LabelValue(stringResource(R.string.accounts_head_discount_percent), percent(review.headDiscountPercent))

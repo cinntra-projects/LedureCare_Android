@@ -10,6 +10,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -126,6 +133,10 @@ fun DliDetailRoute(
             onChangeRemarks = viewModel::changeAdminRemarks,
             onApprove = viewModel::approve,
             onReject = viewModel::reject,
+            onChangeAccounts = viewModel::changeAccounts,
+            onSubmitAccounts = viewModel::submitAccountsReview,
+            onAddAccountsItem = viewModel::addAccountsItem,
+            onRemoveAccountsLine = viewModel::removeAccountsLine,
         ),
         onOpenAttachment = { attachment ->
             try {
@@ -448,6 +459,36 @@ private fun AttachmentRow(attachment: Attachment, onOpen: () -> Unit) {
                 Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(14.dp), tint = Green600)
                 Text(stringResource(R.string.detail_view), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Green600)
             }
+        }
+    }
+}
+
+/**
+ * The inside of a read-only detail card: its [header] is always shown and a tap on it folds the [content] away or
+ * brings it back. Form cards do not use it, because they are always open.
+ */
+@Composable
+internal fun CollapsibleColumn(
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    startExpanded: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by remember { mutableStateOf(startExpanded) }
+    Column(modifier.padding(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { header() }
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(if (expanded) R.string.card_collapse else R.string.card_expand),
+                tint = Muted,
+            )
+        }
+        AnimatedVisibility(expanded) {
+            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
         }
     }
 }

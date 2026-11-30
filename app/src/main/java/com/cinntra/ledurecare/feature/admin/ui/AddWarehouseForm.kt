@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.cinntra.ledurecare.R
+import com.cinntra.ledurecare.core.ui.ConfirmDialog
 import com.cinntra.ledurecare.core.ui.DropdownField
 import com.cinntra.ledurecare.core.ui.LabeledField
 import com.cinntra.ledurecare.core.ui.LedureTextField
@@ -54,13 +57,16 @@ private val DigitKeys = KeyboardOptions(keyboardType = KeyboardType.Number)
 fun AddWarehouseDialog(onDismiss: () -> Unit, isSaving: Boolean, onSave: (WarehouseForm) -> Unit) {
     var form by remember { mutableStateOf(WarehouseForm()) }
     var tried by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
     val missing = if (tried) form.missing() else emptySet()
     val required = stringResource(R.string.dispatch_required)
     fun err(field: WarehouseField) = if (field in missing) required else null
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (confirm) ConfirmDialog(onConfirm = { confirm = false; onSave(form) }, onDismiss = { confirm = false })
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = PageBg) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 Row(
                     Modifier.fillMaxWidth().background(Color.White).padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -131,7 +137,7 @@ fun AddWarehouseDialog(onDismiss: () -> Unit, isSaving: Boolean, onSave: (Wareho
                         stringResource(R.string.wf_save),
                         onClick = {
                             tried = true
-                            if (form.missing().isEmpty()) onSave(form)
+                            if (form.missing().isEmpty()) confirm = true
                         },
                         isLoading = isSaving,
                         modifier = Modifier.height(52.dp),

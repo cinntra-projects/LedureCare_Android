@@ -107,6 +107,10 @@ internal fun ReturnDetailDto.toDomain(
         totalBox = totalBox,
         totalQty = totalQty,
         warehouse = warehouse?.takeIf { it.isNotBlank() } ?: warehouseAddress?.name.orEmpty(),
+        warehouseAddress = warehouseAddress?.fullAddress().orEmpty(),
+        warehouseState = warehouseAddress?.taxState().orEmpty(),
+        warehouseCity = warehouseAddress?.locationCity().orEmpty(),
+        warehouseSnapshot = warehouseAddress?.toSnapshot(),
         items = items.map { it.toDliItem() },
         attachments = attachments,
         tracker = buildTracker(parsedStatus, audit, changes),
@@ -151,6 +155,8 @@ internal fun ReturnItemDto.toDliItem(): DliItem {
         taxCode = taxCode.orEmpty(),
         billingUnitPrice = billingUnitPrice.orEmpty(),
         billingAmount = billingAmount.orEmpty(),
+        hsn = hsnCode.orEmpty(),
+        gst = gst.orEmpty(),
     )
 }
 

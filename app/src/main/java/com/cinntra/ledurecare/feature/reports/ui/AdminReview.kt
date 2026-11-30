@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.LabeledField
 import com.cinntra.ledurecare.core.ui.LedureTextField
+import com.cinntra.ledurecare.core.ui.confirmedSubmit
 import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckInfo
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckItem
@@ -53,12 +54,13 @@ internal fun WarehouseCheckSummaryCard(check: WarehouseCheckInfo, onOpenAttachme
     var showFiles by remember { mutableStateOf(false) }
     val checkedAt = check.checkedAt?.format(DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a", Locale.getDefault()))
     SectionCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.wh_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-                    if (checkedAt != null) Text(stringResource(R.string.admin_checked_on, checkedAt), fontSize = 11.sp, color = Muted)
-                }
+        CollapsibleColumn(header = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.wh_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                if (checkedAt != null) Text(stringResource(R.string.admin_checked_on, checkedAt), fontSize = 11.sp, color = Muted)
+            }
+        }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 OutlineAction(
                     stringResource(R.string.review_attachments, check.attachments.size),
                     Icons.Outlined.AttachFile,
@@ -157,8 +159,23 @@ internal fun AdminApprovalCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DecisionButton(stringResource(R.string.admin_approve), Icons.Outlined.Check, Green500, !isBusy, onApprove)
-                DecisionButton(stringResource(R.string.admin_reject), Icons.Outlined.Close, Color(0xFFC62828), !isBusy, onReject)
+                val askApprove = confirmedSubmit(
+                    ready = true,
+                    title = stringResource(R.string.confirm_approve_title),
+                    message = stringResource(R.string.confirm_approve_message),
+                    confirmLabel = stringResource(R.string.confirm_approve_yes),
+                    onSubmit = onApprove,
+                )
+                // A reject without a remark goes straight to the view model, which asks for the remark.
+                val askReject = confirmedSubmit(
+                    ready = remarks.isNotBlank(),
+                    title = stringResource(R.string.confirm_reject_title),
+                    message = stringResource(R.string.confirm_reject_message),
+                    confirmLabel = stringResource(R.string.confirm_reject_yes),
+                    onSubmit = onReject,
+                )
+                DecisionButton(stringResource(R.string.admin_approve), Icons.Outlined.Check, Green500, !isBusy, askApprove)
+                DecisionButton(stringResource(R.string.admin_reject), Icons.Outlined.Close, Color(0xFFC62828), !isBusy, askReject)
             }
         }
     }

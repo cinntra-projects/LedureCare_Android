@@ -4,6 +4,7 @@ import android.content.Context
 import com.cinntra.ledurecare.core.common.AppError
 import com.cinntra.ledurecare.feature.audit.data.UriRequestBody
 import com.cinntra.ledurecare.feature.audit.domain.AuditFile
+import com.cinntra.ledurecare.feature.reports.domain.AccountsReviewInput
 import com.cinntra.ledurecare.feature.reports.domain.DispatchInput
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseAuditInput
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,13 +28,18 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
+@javax.inject.Singleton
 class DliRepositoryImpl @Inject constructor(
     private val api: ReturnsApi,
     private val json: Json,
     private val clock: Clock,
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
-) : DliRepository {
+) : DliRepository, com.cinntra.ledurecare.core.session.SessionScoped {
+
+    override fun clearSessionData() {
+        auditedBy.clear()
+    }
 
     /** Who audited each DLI seen in the list, because the detail answer does not say. */
     private val auditedBy = ConcurrentHashMap<Int, String>()
@@ -71,6 +77,11 @@ class DliRepositoryImpl @Inject constructor(
         val changes = detail.tracker.mapNotNull { it.toChange() }
         detail.toDomain(json, changes, auditedBy[id], LocalDate.now(clock))
             ?: throw IllegalStateException("Unknown DLI status")
+    }
+
+    override suspend fun submitAccountsReview(id: Int, input: AccountsReviewInput): AppResult<Unit> = safeCall(io) {
+        api.accountsReview(id, input.toRequest())
+        Unit
     }
 
     override suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit> = safeCall(io) {

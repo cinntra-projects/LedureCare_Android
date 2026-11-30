@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.ClickableField
+import com.cinntra.ledurecare.core.ui.confirmedSubmit
 import com.cinntra.ledurecare.core.ui.DropdownField
 import com.cinntra.ledurecare.core.ui.FormErrorText
 import com.cinntra.ledurecare.core.ui.LabeledField
@@ -183,7 +184,8 @@ internal fun WarehouseCheckCard(
                 }
             }
 
-            PrimaryButton(stringResource(R.string.wh_complete), onComplete, isLoading = state.isSubmittingWarehouse, modifier = Modifier.height(48.dp))
+            val ask = confirmedSubmit(ready = state.warehouseCheckComplete, onSubmit = onComplete)
+            PrimaryButton(stringResource(R.string.wh_complete), ask, isLoading = state.isSubmittingWarehouse, modifier = Modifier.height(48.dp))
         }
     }
 
@@ -379,7 +381,7 @@ private fun AddedItemCard(item: WarehouseAddedItem, onRemove: () -> Unit) {
 
 /** "Add extra material received at the warehouse": product, quantity, MFG date, warranty, condition, notes. */
 @Composable
-private fun AddItemDialog(
+internal fun AddItemDialog(
     results: List<Product>,
     searching: Boolean,
     thisYear: Int,

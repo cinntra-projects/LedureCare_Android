@@ -25,10 +25,10 @@ fun NavGraphBuilder.reportsGraph(navController: NavHostController, onEditDli: (r
     navigation<ReportsGraph>(startDestination = ReportsHomeDestination) {
         composable<ReportsHomeDestination> {
             ReportsRoute(
-                // The "All returns" card opens the whole list, the same as tapping the search box.
+                // The "All returns" card opens the whole list without the keyboard; only the search box puts the cursor in the search field.
                 onOpenStage = {
                     navController.navigate(
-                        if (it == ReturnStatus.Completed) DliListDestination(focusSearch = true) else DliListDestination(stage = it.code),
+                        if (it == ReturnStatus.Completed) DliListDestination() else DliListDestination(stage = it.code),
                     )
                 },
                 onOpenSearch = { navController.navigate(DliListDestination(focusSearch = true)) },

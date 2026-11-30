@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinntra.ledurecare.R
+import com.cinntra.ledurecare.core.ui.ConfirmDialog
 import com.cinntra.ledurecare.core.ui.ErrorBox
 import com.cinntra.ledurecare.core.ui.LoadingBox
 import com.cinntra.ledurecare.core.ui.asMessage
@@ -119,7 +123,9 @@ fun SlaScreen(
             }
         }
         Box(Modifier.background(Color.White).padding(horizontal = 12.dp, vertical = 10.dp)) {
-            PrimaryButton(stringResource(R.string.sla_save), onSave, isLoading = state.isSaving, modifier = Modifier.height(52.dp))
+            var confirm by remember { mutableStateOf(false) }
+            PrimaryButton(stringResource(R.string.sla_save), { confirm = true }, isLoading = state.isSaving, modifier = Modifier.height(52.dp))
+            if (confirm) ConfirmDialog(onConfirm = { confirm = false; onSave() }, onDismiss = { confirm = false })
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.cinntra.ledurecare.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +48,11 @@ fun AppNavHost(modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
         startDestination = LoginDestination,
+        // No cross-fade between login and the app: it showed the video and the dashboard half faded into each other.
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None },
     ) {
         composable<LoginDestination> {
             LoginRoute(

@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.BackButton
+import com.cinntra.ledurecare.core.ui.ConfirmDialog
 import com.cinntra.ledurecare.core.ui.ErrorBox
 import com.cinntra.ledurecare.core.ui.LoadingBox
 import com.cinntra.ledurecare.core.ui.asMessage
@@ -187,7 +188,11 @@ fun AuditScreen(
         if (!state.isLoading && state.error == null) {
             // The form's button opens the preview; only the preview's button sends the audit.
             if (state.showPreview) {
-                SubmitBar(state, if (state.isEditing) R.string.audit_save_changes else R.string.audit_submit) { onEvent(AuditEvent.Submit) }
+                var confirm by remember { mutableStateOf(false) }
+                SubmitBar(state, if (state.isEditing) R.string.audit_save_changes else R.string.audit_submit) { confirm = true }
+                if (confirm) {
+                    ConfirmDialog(onConfirm = { confirm = false; onEvent(AuditEvent.Submit) }, onDismiss = { confirm = false })
+                }
             } else {
                 SubmitBar(state, if (state.isEditing) R.string.audit_preview_changes else R.string.audit_preview_button) {
                     onEvent(AuditEvent.OpenPreview)

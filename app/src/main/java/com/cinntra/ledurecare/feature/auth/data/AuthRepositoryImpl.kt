@@ -27,6 +27,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val userDao: UserDao,
     private val secureStorage: SecureStorage,
     @IoDispatcher private val io: CoroutineDispatcher,
+    /** Lazy, because some of what it holds depends on this repository. */
+    private val sessionData: dagger.Lazy<Set<@JvmSuppressWildcards com.cinntra.ledurecare.core.session.SessionScoped>>,
 ) : AuthRepository {
 
     override suspend fun login(userId: String, password: String, rememberMe: Boolean): AppResult<User> =
@@ -66,6 +68,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun clearSession() {
         secureStorage.remove(KEY_TOKEN)
         userDao.clear()
+        forgetSessionData()
     }
 
     override suspend fun isLoggedIn(): Boolean = secureStorage.getString(KEY_TOKEN) != null
@@ -74,11 +77,15 @@ class AuthRepositoryImpl @Inject constructor(
 
     private suspend fun persistSession(response: ApiEnvelope<LoginDataDto>): User {
         val data = checkNotNull(response.data) { response.message.ifEmpty { "Empty response" } }
+        // A new session starts with nothing left over from the last one.
+        forgetSessionData()
         secureStorage.putString(KEY_TOKEN, data.access)
         val entity = data.toEntity()
         userDao.upsert(entity)
         return entity.toDomain()
     }
+
+    private fun forgetSessionData() = sessionData.get().forEach { it.clearSessionData() }
 
     private companion object {
         const val KEY_TOKEN = SecureKeys.AUTH_TOKEN

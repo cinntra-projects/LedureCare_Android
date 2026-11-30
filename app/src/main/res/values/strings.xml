@@ -442,6 +442,17 @@
     <string name="detail_kind_photo">Photo</string>
     <string name="detail_kind_file">File</string>
     <string name="detail_audit_form">Audit form</string>
+    <string name="card_expand">Expand</string>
+    <string name="card_collapse">Collapse</string>
+    <string name="confirm_title">Submit this form?</string>
+    <string name="confirm_message">Please check the details. Once submitted, it cannot be undone.</string>
+    <string name="confirm_yes">Yes, submit</string>
+    <string name="confirm_approve_title">Approve this return?</string>
+    <string name="confirm_approve_message">The return goes to accounts.</string>
+    <string name="confirm_approve_yes">Yes, approve</string>
+    <string name="confirm_reject_title">Reject this return?</string>
+    <string name="confirm_reject_message">The return goes back for a re-audit.</string>
+    <string name="confirm_reject_yes">Yes, reject</string>
     <string name="detail_open_failed">No app can open this file.</string>
 
     <!-- Service coordinator: audit review and dispatch -->
@@ -542,6 +553,24 @@
     <string name="accounts_item_discount">Item Discount (%)</string>
     <string name="accounts_tax_code">Tax Code</string>
     <string name="accounts_total">Total</string>
+    <string name="accounts_form_hint">Filled in by the Accounts Team after the warehouse check.</string>
+    <string name="accounts_ref_no">Invoice ref no.</string>
+    <string name="accounts_ref_no_hint">Enter ref no.</string>
+    <string name="accounts_ref_date">Invoice ref date</string>
+    <string name="accounts_ref_date_hint">Select date</string>
+    <string name="accounts_warehouse_address">Warehouse address</string>
+    <string name="accounts_read_more">Read more</string>
+    <string name="accounts_read_less">Read less</string>
+    <string name="accounts_qty">Qty</string>
+    <string name="accounts_unit_price">Unit Price</string>
+    <string name="accounts_discount">Discount %</string>
+    <string name="accounts_sap_loc">Whse_SAP LOC</string>
+    <string name="accounts_hsn">HSN</string>
+    <string name="accounts_head_discount">Head discount</string>
+    <string name="accounts_submit">Submit accounts review</string>
+    <string name="accounts_add_hint">Add an item that is missing from the return. Its price, discount and tax code come from the item master.</string>
+    <string name="accounts_added_by">Added by accounts</string>
+    <string name="accounts_done">Accounts review submitted.</string>
     <string name="warehouse_not_connected">Completing the check is not connected to the server yet.</string>
 
     <string name="sheet_title">Add dealers</string>

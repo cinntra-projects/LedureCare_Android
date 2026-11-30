@@ -223,7 +223,12 @@ class AuditRepositoryImpl @Inject constructor(
     private val json: Json,
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
-) : AuditRepository {
+) : AuditRepository, com.cinntra.ledurecare.core.session.SessionScoped {
+
+    override fun clearSessionData() {
+        submitted.clear()
+        knownDliNo.clear()
+    }
 
     /** The confirmation screen reads back what was just submitted. */
     private val submitted = ConcurrentHashMap<String, SubmittedAudit>()

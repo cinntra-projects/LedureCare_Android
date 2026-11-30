@@ -59,6 +59,7 @@ class DliListViewModelTest {
         override suspend fun submitDispatch(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.DispatchInput): AppResult<Unit> = error("not used")
         override suspend fun markDelivered(id: Int, remarks: String): AppResult<Unit> = error("not used")
         override suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit> = error("not used")
+        override suspend fun submitAccountsReview(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.AccountsReviewInput): AppResult<Unit> = error("not used")
         override suspend fun submitWarehouseAudit(id: Int, input: com.cinntra.ledurecare.feature.reports.domain.WarehouseAuditInput): AppResult<Unit> = error("not used")
         override suspend fun uploadProof(id: Int, stage: String, files: List<com.cinntra.ledurecare.feature.audit.domain.AuditFile>): AppResult<Unit> = error("not used")
     }

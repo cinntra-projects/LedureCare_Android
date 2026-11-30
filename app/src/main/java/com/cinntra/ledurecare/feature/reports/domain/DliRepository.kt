@@ -51,6 +51,9 @@ interface DliRepository {
     /** The admin approves or rejects the DLI, with remarks (required to reject). */
     suspend fun submitAdminDecision(id: Int, approve: Boolean, remarks: String): AppResult<Unit>
 
+    /** Accounts submit their review of the DLI. */
+    suspend fun submitAccountsReview(id: Int, input: AccountsReviewInput): AppResult<Unit>
+
     /** Sends the warehouse check, then uploads its proof files. */
     suspend fun submitWarehouseAudit(id: Int, input: WarehouseAuditInput): AppResult<Unit>
 

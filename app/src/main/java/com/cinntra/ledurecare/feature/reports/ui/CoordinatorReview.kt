@@ -46,11 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.ClickableField
+import com.cinntra.ledurecare.core.ui.confirmedSubmit
 import com.cinntra.ledurecare.core.ui.LabeledField
 import com.cinntra.ledurecare.core.ui.LedureDatePickerDialog
 import com.cinntra.ledurecare.core.ui.LedureTextField
 import com.cinntra.ledurecare.core.ui.PrimaryButton
 import com.cinntra.ledurecare.core.ui.numericDate
+import com.cinntra.ledurecare.feature.auth.domain.UserRole
 import com.cinntra.ledurecare.feature.reports.domain.Attachment
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
@@ -93,11 +95,20 @@ internal fun CoordinatorReview(
             // At accounts and after: everything up to the warehouse check, then the admin's decisions, then accounts' review.
             detail.warehouseCheck?.let { WarehouseCheckSummaryCard(it, onOpenAttachment) }
             if (detail.adminDecisions.isNotEmpty()) AdminDecisionsCard(detail.adminDecisions)
+            if (state.isAccountsPending && state.accounts.lines.isNotEmpty()) {
+                AccountsFormCard(
+                    detail, state.accounts, state.sapLocations, state.showAccountsErrors, admin.onChangeAccounts, admin.onSubmitAccounts,
+                    search = AccountsItemSearch(state.productResults, state.isSearchingProducts, warehouse.onSearch, warehouse.onClearSearch, admin.onAddAccountsItem),
+                    onRemoveLine = admin.onRemoveAccountsLine,
+                    isSubmitting = state.isSubmittingAccounts,
+                )
+            }
             if (detail.status == ReturnStatus.Cn) detail.accountsReview?.let { AccountsReviewCard(it) }
         }
         if (detail.status == ReturnStatus.AdminApproval) {
             detail.warehouseCheck?.let { WarehouseCheckSummaryCard(it, onOpenAttachment) }
-            AdminApprovalCard(state.adminRemarks, state.showAdminError, state.isDeciding, admin.onChangeRemarks, admin.onApprove, admin.onReject)
+            // Only the admin decides; accounts just reads what the warehouse did.
+            if (state.role == UserRole.Admin) AdminApprovalCard(state.adminRemarks, state.showAdminError, state.isDeciding, admin.onChangeRemarks, admin.onApprove, admin.onReject)
         }
     } else if (state.isWarehousePending) {
         DispatchSummaryCard(detail, onOpenAttachment, showDeliveryRemarks = true)
@@ -122,7 +133,7 @@ private fun DealerAuditCard(detail: DliDetail, challanUrl: String?, onOpenAttach
     val auditDay = detail.auditDate?.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.getDefault()))
 
     SectionCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CollapsibleColumn(header = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.review_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 val by = detail.auditedBy ?: stringResource(R.string.review_service_engineer)
@@ -135,6 +146,7 @@ private fun DealerAuditCard(detail: DliDetail, challanUrl: String?, onOpenAttach
                     color = Muted,
                 )
             }
+        }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CountChip(stringResource(R.string.review_total_box), detail.totalBox, BpCodeBg, BpCodeText)
                 CountChip(stringResource(R.string.review_total_qty), detail.totalQty, GreenMint, PlanGreen)
@@ -360,7 +372,8 @@ private fun DispatchCard(
                     }
                 }
             }
-            PrimaryButton(stringResource(R.string.dispatch_submit), onSubmit, isLoading = isSubmitting, modifier = Modifier.height(48.dp))
+            val ask = confirmedSubmit(ready = form.transporter.isNotBlank() && form.lrNumber.isNotBlank(), onSubmit = onSubmit)
+            PrimaryButton(stringResource(R.string.dispatch_submit), ask, isLoading = isSubmitting, modifier = Modifier.height(48.dp))
         }
     }
 
@@ -401,15 +414,10 @@ private fun DispatchSummaryCard(detail: DliDetail, onOpenAttachment: (Attachment
     var showFiles by remember { mutableStateOf(false) }
     val files = dispatch?.attachments.orEmpty()
     SectionCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.dispatch_title),
-                    modifier = Modifier.weight(1f),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Ink,
-                )
+        CollapsibleColumn(header = {
+            Text(stringResource(R.string.dispatch_title), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 OutlineAction(
                     stringResource(R.string.review_attachments, files.size),
                     Icons.Outlined.AttachFile,
@@ -454,7 +462,8 @@ private fun DeliveryCard(remarks: String, isBusy: Boolean, showError: Boolean, o
                     isError = showError,
                 )
             }
-            PrimaryButton(stringResource(R.string.delivery_mark), onMark, isLoading = isBusy, modifier = Modifier.height(48.dp))
+            val ask = confirmedSubmit(ready = remarks.isNotBlank(), onSubmit = onMark)
+            PrimaryButton(stringResource(R.string.delivery_mark), ask, isLoading = isBusy, modifier = Modifier.height(48.dp))
         }
     }
 }
@@ -472,4 +481,9 @@ data class AdminActions(
     val onChangeRemarks: (String) -> Unit = {},
     val onApprove: () -> Unit = {},
     val onReject: () -> Unit = {},
+    // The accounts team's review form.
+    val onChangeAccounts: ((com.cinntra.ledurecare.feature.reports.domain.AccountsForm) -> com.cinntra.ledurecare.feature.reports.domain.AccountsForm) -> Unit = {},
+    val onSubmitAccounts: () -> Unit = {},
+    val onAddAccountsItem: (WarehouseAddedItem) -> Unit = {},
+    val onRemoveAccountsLine: (Int) -> Unit = {},
 )

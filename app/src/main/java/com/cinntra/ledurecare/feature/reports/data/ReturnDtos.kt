@@ -1,5 +1,6 @@
 package com.cinntra.ledurecare.feature.reports.data
 
+import com.cinntra.ledurecare.feature.reports.domain.WarehouseSnapshot
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -116,7 +117,46 @@ data class TrackerEntryDto(
 data class WarehouseAddressDto(
     val id: Int? = null,
     val name: String? = null,
+    @SerialName("corporate_city") val corporateCity: String? = null,
+    @SerialName("corporate_state") val corporateState: String? = null,
+    @SerialName("dispatch_address") val dispatchAddress: String? = null,
+    @SerialName("dispatch_city") val dispatchCity: String? = null,
+    @SerialName("dispatch_state") val dispatchState: String? = null,
+    @SerialName("dispatch_pincode") val dispatchPincode: String? = null,
+    @SerialName("dispatch_country") val dispatchCountry: String? = null,
+    val gstin: String? = null,
+    // A warehouse that came from SAP names its state like this instead.
+    @SerialName("StateName") val stateName: String? = null,
+    @SerialName("State") val state: String? = null,
 )
+
+/** The warehouse as the accounts review sends it back; null when the DLI has no warehouse. */
+internal fun WarehouseAddressDto.toSnapshot(): WarehouseSnapshot? {
+    val label = name?.trim().orEmpty()
+    if (id == null && label.isEmpty()) return null
+    return WarehouseSnapshot(
+        id = id,
+        name = label,
+        dispatchAddress = dispatchAddress.orEmpty(),
+        city = dispatchCity.orEmpty(),
+        state = dispatchState.orEmpty(),
+        pincode = dispatchPincode.orEmpty(),
+        country = dispatchCountry.orEmpty(),
+        gstin = gstin.orEmpty(),
+    )
+}
+
+/** The warehouse's city, for its SAP location: the dispatch city, or the corporate city when there is none. */
+internal fun WarehouseAddressDto.locationCity(): String =
+    listOf(dispatchCity, corporateCity).firstNotNullOfOrNull { it?.trim()?.takeIf { c -> c.isNotEmpty() } }.orEmpty()
+
+/** The warehouse's state: the corporate one if it has one, otherwise the dispatch state. */
+internal fun WarehouseAddressDto.taxState(): String =
+    listOf(corporateState, dispatchState, stateName, state).firstNotNullOfOrNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }.orEmpty()
+
+/** The address text of a warehouse: its dispatch address with the city, state and pincode after it. */
+internal fun WarehouseAddressDto.fullAddress(): String =
+    listOfNotNull(dispatchAddress, dispatchCity, dispatchState, dispatchPincode).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
 
 /** Body of `POST api/returns/{id}/dispatch/`. */
 @Serializable

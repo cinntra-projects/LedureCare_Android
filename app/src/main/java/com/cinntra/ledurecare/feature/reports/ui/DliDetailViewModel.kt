@@ -16,7 +16,19 @@ import com.cinntra.ledurecare.feature.auth.domain.AuthRepository
 import com.cinntra.ledurecare.feature.auth.domain.UserRole
 import com.cinntra.ledurecare.feature.reports.domain.DliDetail
 import com.cinntra.ledurecare.feature.reports.domain.DispatchInput
+import com.cinntra.ledurecare.feature.reports.domain.AccountsForm
+import com.cinntra.ledurecare.feature.reports.domain.AccountsAddedInput
+import com.cinntra.ledurecare.feature.reports.domain.AccountsLineInput
+import com.cinntra.ledurecare.feature.reports.domain.AccountsReviewInput
+import com.cinntra.ledurecare.feature.reports.domain.SubmitAccountsReviewUseCase
+import com.cinntra.ledurecare.feature.reports.domain.AccountsLineForm
+import com.cinntra.ledurecare.feature.reports.domain.DliItem
+import com.cinntra.ledurecare.feature.reports.domain.GetBillToStateUseCase
 import com.cinntra.ledurecare.feature.reports.domain.GetDliDetailUseCase
+import com.cinntra.ledurecare.feature.reports.domain.taxCodeFor
+import com.cinntra.ledurecare.feature.reports.domain.sapLocationCode
+import com.cinntra.ledurecare.feature.reports.domain.GetSapLocationsUseCase
+import com.cinntra.ledurecare.feature.reports.domain.SapLocation
 import com.cinntra.ledurecare.feature.reports.domain.MarkDeliveredUseCase
 import com.cinntra.ledurecare.feature.reports.domain.ReportsInvalidator
 import com.cinntra.ledurecare.feature.reports.domain.SubmitAdminDecisionUseCase
@@ -107,6 +119,13 @@ data class DliDetailUiState(
     val adminRemarks: String = "",
     val showAdminError: Boolean = false,
     val isDeciding: Boolean = false,
+    /** The accounts team's review form, and the SAP locations its lines can be booked to. */
+    val accounts: AccountsForm = AccountsForm(),
+    val sapLocations: List<SapLocation> = emptyList(),
+    val showAccountsErrors: Boolean = false,
+    val isSubmittingAccounts: Boolean = false,
+    /** The state of the dealer's Bill To address, once known; the tax code of an added item needs it. */
+    val billToState: String? = null,
     val productResults: List<Product> = emptyList(),
     val isSearchingProducts: Boolean = false,
     /** Set after a Mark-as-delivered tap with empty remarks, so the field shows its error. */
@@ -130,15 +149,24 @@ data class DliDetailUiState(
     val isWarehousePending: Boolean
         get() = role == UserRole.Warehouse && detail?.status == ReturnStatus.Wh
 
+    /** The accounts team opening a DLI that waits at accounts: the review form is shown. */
+    val isAccountsPending: Boolean
+        get() = role == UserRole.Accounts && detail?.status == ReturnStatus.Acc
+
     /**
-     * The admin opening a DLI that has not reached accounts yet sees what has been done so far, stage by stage:
-     * the audit, then the dispatch, then the warehouse check and the approval form. Later stages keep the normal layout.
+     * The admin and the accounts team see what has been done so far on a DLI, stage by stage: the audit, then the
+     * dispatch, then the warehouse check, the admin's decisions and accounts' review. The admin starts at the
+     * coordinator stage; accounts starts at the warehouse stage. Other stages keep the normal layout.
      */
     val isAdminReview: Boolean
-        get() = role == UserRole.Admin && detail?.status in setOf(
-            ReturnStatus.Coord, ReturnStatus.Transit, ReturnStatus.Wh, ReturnStatus.AdminApproval,
-            ReturnStatus.Acc, ReturnStatus.Cn,
-        )
+        get() = detail?.status in when (role) {
+            UserRole.Admin -> setOf(
+                ReturnStatus.Coord, ReturnStatus.Transit, ReturnStatus.Wh, ReturnStatus.AdminApproval,
+                ReturnStatus.Acc, ReturnStatus.Cn,
+            )
+            UserRole.Accounts -> setOf(ReturnStatus.Wh, ReturnStatus.AdminApproval, ReturnStatus.Acc, ReturnStatus.Cn)
+            else -> emptySet()
+        }
 
     /** The MRN number is filled in and every audited item is ticked. */
     val warehouseCheckComplete: Boolean
@@ -155,6 +183,9 @@ class DliDetailViewModel @Inject constructor(
     private val submitDispatchUseCase: SubmitDispatchUseCase,
     private val markDeliveredUseCase: MarkDeliveredUseCase,
     private val invalidator: ReportsInvalidator,
+    private val getSapLocations: GetSapLocationsUseCase,
+    private val getBillToState: GetBillToStateUseCase,
+    private val submitAccountsReviewUseCase: SubmitAccountsReviewUseCase,
     private val searchItems: SearchProductsUseCase,
     private val submitWarehouseAuditUseCase: SubmitWarehouseAuditUseCase,
     private val submitAdminDecisionUseCase: SubmitAdminDecisionUseCase,
@@ -338,6 +369,143 @@ class DliDetailViewModel @Inject constructor(
 
     fun messageShown() = _state.update { it.copy(message = null, submitError = null) }
 
+    /**
+     * For the accounts team on a DLI at accounts: fills the review form with each item's quantity, price and discount
+     * (accounts' own figures if they exist, otherwise the audit's), and loads the SAP locations to choose from.
+     */
+    private fun startAccountsFormIfNeeded() {
+        val s = _state.value
+        val detail = s.detail ?: return
+        if (!s.isAccountsPending || s.accounts.lines.isNotEmpty()) return
+        _state.update { it.copy(accounts = AccountsForm(lines = detail.items.map { item -> item.toAccountsLine() })) }
+        // The tax code needs the dealer's Bill To state, which comes from the business-partner server.
+        viewModelScope.launch {
+            val billTo = (getBillToState(detail.customerCode) as? AppResult.Success)?.data
+            _state.update { st ->
+                st.copy(
+                    billToState = billTo,
+                    accounts = st.accounts.copy(
+                        lines = st.accounts.lines.mapIndexed { i, line ->
+                            val gst = line.added?.product?.gst ?: detail.items.getOrNull(i)?.gst.orEmpty()
+                            line.copy(taxCode = taxCodeFor(detail.warehouseState, billTo, gst) ?: line.taxCode)
+                        },
+                    ),
+                )
+            }
+        }
+        if (s.sapLocations.isEmpty()) {
+            viewModelScope.launch {
+                val loaded = (getSapLocations() as? AppResult.Success)?.data.orEmpty()
+                _state.update { it.copy(sapLocations = loaded) }
+                preselectLocations()
+            }
+        } else {
+            preselectLocations()
+        }
+    }
+
+    /**
+     * Sets each line's SAP location to the one its condition and the warehouse's city point to (`131-P` for a defective
+     * item at Patna), if the list has it. A line that already has a location, or has no matching code, is left for the user.
+     */
+    private fun preselectLocations() {
+        _state.update { st ->
+            val detail = st.detail ?: return@update st
+            val known = st.sapLocations.map { it.code }.toSet()
+            st.copy(
+                accounts = st.accounts.copy(
+                    lines = st.accounts.lines.mapIndexed { i, line ->
+                        val suggested = detail.items.getOrNull(i)?.let { sapLocationCode(detail.warehouseCity, it.condition) }
+                        if (line.locationCode == null && suggested != null && suggested in known) line.copy(locationCode = suggested) else line
+                    },
+                ),
+            )
+        }
+    }
+
+    /** Adds an item accounts found missing: its price, discount and tax code come from the item master, the rest is edited on the line. */
+    fun addAccountsItem(item: WarehouseAddedItem) {
+        val product = item.product
+        _state.update { st ->
+            val detail = st.detail ?: return@update st
+            val line = AccountsLineForm(
+                qty = item.qty.toString(),
+                price = product.unitPrice.orEmpty().plainNumber(),
+                discountPercent = product.discount.orEmpty().plainNumber(),
+                taxCode = taxCodeFor(detail.warehouseState, st.billToState, product.gst.orEmpty()) ?: product.taxCode.orEmpty(),
+                added = WarehouseAddedInput(product, item.qty, item.mfg.type, item.mfg.period, item.mfg.year, item.inWarranty, item.condition, item.issue, item.remark),
+            )
+            st.copy(accounts = st.accounts.copy(lines = st.accounts.lines + line))
+        }
+    }
+
+    /** Removes an added line; the DLI's own lines (the first ones) cannot be removed. */
+    fun removeAccountsLine(index: Int) {
+        _state.update { st ->
+            val own = st.detail?.items?.size ?: 0
+            if (index < own || index !in st.accounts.lines.indices) st
+            else st.copy(accounts = st.accounts.copy(lines = st.accounts.lines.filterIndexed { i, _ -> i != index }))
+        }
+    }
+
+    fun changeAccounts(change: (AccountsForm) -> AccountsForm) = _state.update { it.copy(accounts = change(it.accounts)) }
+
+    /** Checks the required fields; sending the review needs its own endpoint, which is not connected yet. */
+    fun submitAccountsReview() {
+        val current = _state.value
+        if (current.isSubmittingAccounts) return
+        val detail = current.detail
+        val form = current.accounts
+        val refDate = form.refDate
+        if (detail == null || refDate == null || !form.isComplete) {
+            _state.update { it.copy(showAccountsErrors = true) }
+            return
+        }
+        // The DLI's own items come first, in the order of the detail; the added ones follow.
+        val own = detail.items.size
+        val input = AccountsReviewInput(
+            refNo = form.refNo,
+            refDate = refDate,
+            headDiscountPercent = form.headDiscountPercent,
+            remarks = form.remarks,
+            warehouse = detail.warehouseSnapshot,
+            warehouseName = detail.warehouse,
+            lines = form.lines.take(own).mapIndexed { i, line ->
+                AccountsLineInput(
+                    itemId = detail.items[i].id,
+                    qty = line.qty.toIntOrNull() ?: 0,
+                    price = line.price,
+                    discountPercent = line.discountPercent,
+                    sapLocationCode = line.locationCode.orEmpty(),
+                    taxCode = line.taxCode,
+                )
+            },
+            added = form.lines.drop(own).mapNotNull { line ->
+                line.added?.let {
+                    AccountsAddedInput(
+                        item = it,
+                        qty = line.qty.toIntOrNull() ?: 0,
+                        price = line.price,
+                        discountPercent = line.discountPercent,
+                        sapLocationCode = line.locationCode.orEmpty(),
+                        taxCode = line.taxCode,
+                    )
+                }
+            },
+        )
+        _state.update { it.copy(isSubmittingAccounts = true, showAccountsErrors = false) }
+        viewModelScope.launch {
+            when (val result = submitAccountsReviewUseCase(id, input)) {
+                is AppResult.Success -> {
+                    _state.update { it.copy(isSubmittingAccounts = false, accounts = AccountsForm(), message = R.string.accounts_done) }
+                    invalidator.invalidate()
+                    load()
+                }
+                is AppResult.Failure -> _state.update { it.copy(isSubmittingAccounts = false, submitError = result.error) }
+            }
+        }
+    }
+
     private fun load() {
         _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
@@ -346,9 +514,22 @@ class DliDetailViewModel @Inject constructor(
                     val challan = getChallanUrl(id)
                     Timber.d("Challan PDF url: %s", challan) // debug builds only
                     _state.update { it.copy(isLoading = false, detail = result.data, challanUrl = challan) }
+                    startAccountsFormIfNeeded()
                 }
                 is AppResult.Failure -> _state.update { it.copy(isLoading = false, error = result.error) }
             }
         }
     }
 }
+
+/** "480.00" as "480", "10.50" as "10.5"; blank stays blank. */
+private fun String.plainNumber(): String =
+    toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() ?: ""
+
+/** The form line for an item: accounts' own quantity and price if they exist, otherwise the audit's. */
+private fun DliItem.toAccountsLine() = AccountsLineForm(
+    qty = (billingQty ?: qty).toString(),
+    price = billingUnitPrice.ifBlank { unitPrice }.plainNumber(),
+    discountPercent = itemDiscount.plainNumber(),
+    taxCode = taxCode, // the server's, until the tax code is worked out from the states
+)

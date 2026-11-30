@@ -86,6 +86,8 @@ data class DliItem(
     val taxCode: String = "",
     val billingUnitPrice: String = "",
     val billingAmount: String = "",
+    val hsn: String = "",
+    val gst: String = "",
 )
 
 enum class StepState { Done, Current, Upcoming }
@@ -127,6 +129,14 @@ data class DliDetail(
     val warehouseCheck: WarehouseCheckInfo? = null,
     /** The admin's earlier approve / reject decisions, latest first. */
     val adminDecisions: List<AdminDecision> = emptyList(),
+    /** Where the goods went: the warehouse's address text. */
+    val warehouseAddress: String = "",
+    /** The warehouse's state, for the tax code: its corporate state, or its dispatch state if it has no corporate one. */
+    val warehouseState: String = "",
+    /** The warehouse's city (dispatch city first, else corporate city), for the SAP location code. */
+    val warehouseCity: String = "",
+    /** The warehouse object the accounts review sends back. */
+    val warehouseSnapshot: WarehouseSnapshot? = null,
     /** Accounts' review of the amounts; null until accounts has submitted it. */
     val accountsReview: AccountsReview? = null,
 )

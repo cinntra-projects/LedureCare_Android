@@ -33,7 +33,21 @@ class LogoutTest {
     private val api = mockk<AuthApi>()
 
     private fun TestScopeRepository(scope: kotlinx.coroutines.test.TestScope) =
-        AuthRepositoryImpl(api, dao, storage, UnconfinedTestDispatcher(scope.testScheduler))
+        AuthRepositoryImpl(api, dao, storage, UnconfinedTestDispatcher(scope.testScheduler), dagger.Lazy { emptySet() })
+
+    @Test
+    fun `signing out makes everything that remembers the user forget`() = runTest {
+        coEvery { api.logout() } coAnswers { events += "logout-api" }
+        val remembers = object : com.cinntra.ledurecare.core.session.SessionScoped {
+            override fun clearSessionData() {
+                events += "forgot"
+            }
+        }
+
+        AuthRepositoryImpl(api, dao, storage, UnconfinedTestDispatcher(testScheduler), dagger.Lazy { setOf(remembers) }).logout()
+
+        assertEquals(listOf("logout-api", "remove:${SecureKeys.AUTH_TOKEN}", "clear-user", "forgot"), events)
+    }
 
     @Test
     fun `sign out calls the server first, then clears the session`() = runTest {

@@ -37,3 +37,7 @@ class SubmitAdminDecisionUseCase @Inject constructor(private val repository: Dli
     suspend operator fun invoke(id: Int, approve: Boolean, remarks: String): AppResult<Unit> =
         repository.submitAdminDecision(id, approve, remarks)
 }
+
+class SubmitAccountsReviewUseCase @Inject constructor(private val repository: DliRepository) {
+    suspend operator fun invoke(id: Int, input: AccountsReviewInput): AppResult<Unit> = repository.submitAccountsReview(id, input)
+}
