@@ -64,9 +64,9 @@ fun AddWarehouseDialog(onDismiss: () -> Unit, isSaving: Boolean, onSave: (Wareho
 
     if (confirm) ConfirmDialog(onConfirm = { confirm = false; onSave(form) }, onDismiss = { confirm = false })
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = PageBg) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().background(Color.White).padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

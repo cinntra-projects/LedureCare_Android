@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.ClickableField
+import com.cinntra.ledurecare.core.ui.KeyboardSafeDialog
 import com.cinntra.ledurecare.core.ui.confirmedSubmit
 import com.cinntra.ledurecare.core.ui.DropdownField
 import com.cinntra.ledurecare.core.ui.FormErrorText
@@ -149,6 +150,23 @@ internal fun WarehouseCheckCard(
                     AddedItemCard(added) { onChange { f -> f.copy(added = f.added.filterIndexed { i, _ -> i != index }) } }
                 }
                 if (showErrors && !allChecked) FormErrorText(stringResource(R.string.wh_check_all))
+
+                // The count has to equal the DLI's total, not more and not less; it is shown as it changes.
+                val matches = state.warehouseQtyMatches
+                Text(
+                    stringResource(R.string.wh_qty_summary, state.warehouseQtyTotal, state.warehouseQtyExpected),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (matches) Green500 else if (showErrors) ErrorRed else Muted,
+                )
+                if (showErrors && !matches) {
+                    FormErrorText(
+                        stringResource(
+                            if (state.warehouseQtyTotal < state.warehouseQtyExpected) R.string.wh_qty_less else R.string.wh_qty_more,
+                            state.warehouseQtyExpected,
+                        ),
+                    )
+                }
             }
 
             LabeledField(stringResource(R.string.dispatch_remarks)) {
@@ -403,7 +421,7 @@ internal fun AddItemDialog(
     val quantity = qty.toIntOrNull()?.takeIf { it > 0 }
     val required = stringResource(R.string.dispatch_required)
 
-    Dialog(onDismissRequest = onDismiss) {
+    KeyboardSafeDialog(onDismiss) {
         Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
             Column(Modifier.heightIn(max = 640.dp)) {
                 Column(

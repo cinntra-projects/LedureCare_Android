@@ -181,6 +181,8 @@
     <string name="session_expired_title">Session expired</string>
     <string name="session_expired_body">Your session has ended. Please log in again to continue.</string>
     <string name="session_expired_action">Log in again</string>
+    <string name="state_no_data">No data found</string>
+    <string name="state_no_internet">No internet connection</string>
 
     <string name="submitted_title">DLI submitted</string>
     <string name="submitted_sent_to">Sent to Service Coordinator for pickup</string>
@@ -453,6 +455,9 @@
     <string name="confirm_reject_title">Reject this return?</string>
     <string name="confirm_reject_message">The return goes back for a re-audit.</string>
     <string name="confirm_reject_yes">Yes, reject</string>
+    <string name="signout_title">Sign out?</string>
+    <string name="signout_message">You will need to sign in again to use the app.</string>
+    <string name="signout_yes">Yes, sign out</string>
     <string name="detail_open_failed">No app can open this file.</string>
 
     <!-- Service coordinator: audit review and dispatch -->
@@ -507,6 +512,9 @@
     <string name="wh_mrn_hint">Enter MRN number</string>
     <string name="wh_checked">Checked</string>
     <string name="wh_check_all">Tick every audited item.</string>
+    <string name="wh_qty_summary">Total quantity at warehouse: %1$d of %2$d</string>
+    <string name="wh_qty_less">The quantity counted is less than the DLI\'s total quantity (%1$d). It must be exactly %1$d.</string>
+    <string name="wh_qty_more">The quantity counted is more than the DLI\'s total quantity (%1$d). It must be exactly %1$d.</string>
     <string name="wh_audit_qty">Audit Qty</string>
     <string name="wh_qty_at_warehouse">Qty at warehouse</string>
     <string name="wh_remark_at_warehouse">Remark at warehouse</string>

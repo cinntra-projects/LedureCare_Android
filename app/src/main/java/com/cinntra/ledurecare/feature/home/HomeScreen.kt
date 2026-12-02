@@ -61,6 +61,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.cinntra.ledurecare.R
+import com.cinntra.ledurecare.core.ui.ConfirmDialog
+import com.cinntra.ledurecare.core.ui.LedureLoader
 import com.cinntra.ledurecare.core.ui.LedureCareLogo
 import com.cinntra.ledurecare.feature.auth.domain.UserRole
 import com.cinntra.ledurecare.feature.dealers.ui.DealersRoute
@@ -110,7 +112,7 @@ fun HomeRoute(
     ) { padding ->
         // The start screen depends on the role, so wait until the signed-in user is known.
         if (user == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LedureLoader() }
             return@Scaffold
         }
         NavHost(
@@ -191,6 +193,7 @@ private const val EXIT_WINDOW_MS = 2_000L
 @Composable
 private fun LedureTopBar(subtitle: String, onSignOut: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,12 +215,24 @@ private fun LedureTopBar(subtitle: String, onSignOut: () -> Unit) {
             ) {
                 Icon(Icons.Outlined.Person, contentDescription = stringResource(R.string.home_account), tint = Ink)
             }
+            if (confirmSignOut) {
+                ConfirmDialog(
+                    onConfirm = {
+                        confirmSignOut = false
+                        onSignOut()
+                    },
+                    onDismiss = { confirmSignOut = false },
+                    title = stringResource(R.string.signout_title),
+                    message = stringResource(R.string.signout_message),
+                    confirmLabel = stringResource(R.string.signout_yes),
+                )
+            }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.home_sign_out)) },
                     onClick = {
                         menuOpen = false
-                        onSignOut()
+                        confirmSignOut = true
                     },
                 )
             }

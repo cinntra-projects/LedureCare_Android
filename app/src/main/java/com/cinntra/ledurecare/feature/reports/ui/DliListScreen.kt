@@ -184,7 +184,7 @@ fun DliListScreen(
             state.error != null -> ErrorBox(state.error, { onEvent(DliListEvent.Retry) })
             // A filter with no match yet, while more pages are still on their way.
             state.visible.isEmpty() && state.hasMore && state.loadMoreError == null -> LoadingBox()
-            state.visible.isEmpty() -> Text(stringResource(R.string.dli_empty), fontSize = 12.sp, color = Muted)
+            state.visible.isEmpty() -> com.cinntra.ledurecare.core.ui.StatePicture(com.cinntra.ledurecare.core.ui.StateKind.Empty, stringResource(R.string.state_no_data))
             else -> {
                 val listState = rememberLazyListState()
                 // Ask for the next page when the last rows come into view.

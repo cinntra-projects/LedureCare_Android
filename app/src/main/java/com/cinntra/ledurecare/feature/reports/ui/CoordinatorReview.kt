@@ -112,6 +112,8 @@ internal fun CoordinatorReview(
         }
     } else if (state.isWarehousePending) {
         DispatchSummaryCard(detail, onOpenAttachment, showDeliveryRemarks = true)
+        // A DLI the admin sent back comes here again, so the warehouse sees why before it checks the material.
+        if (detail.adminDecisions.isNotEmpty()) AdminDecisionsCard(detail.adminDecisions)
         WarehouseCheckCard(detail, state, warehouse.onChange, warehouse.onSearch, warehouse.onClearSearch, warehouse.onComplete)
     } else if (state.isCoordinatorTransit || state.isWarehouseTransit) {
         DispatchSummaryCard(detail, onOpenAttachment)

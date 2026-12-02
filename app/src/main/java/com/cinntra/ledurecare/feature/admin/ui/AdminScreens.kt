@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.ErrorBox
 import com.cinntra.ledurecare.core.ui.LoadingBox
+import com.cinntra.ledurecare.core.ui.StateKind
+import com.cinntra.ledurecare.core.ui.StatePicture
 import com.cinntra.ledurecare.core.ui.asMessage
 import com.cinntra.ledurecare.feature.admin.domain.Employee
 import com.cinntra.ledurecare.feature.audit.domain.Warehouse
@@ -193,14 +195,8 @@ private fun AddButton(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyCard(text: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, FieldBorder),
-    ) {
-        Text(text, modifier = Modifier.padding(20.dp), fontSize = 13.sp, color = Muted)
-    }
+    // The picture says "nothing here"; [text] stays out of sight for screen readers only.
+    StatePicture(StateKind.Empty, stringResource(R.string.state_no_data))
 }
 
 @OptIn(ExperimentalLayoutApi::class)

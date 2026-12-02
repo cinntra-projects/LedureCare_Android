@@ -51,7 +51,7 @@ fun DealerSearchList(
 ) {
     when {
         dealers.isEmpty() && (search.isLoading || !search.hasLoaded) -> CenteredBox(modifier, 120.dp) {
-            CircularProgressIndicator(color = Green500)
+            com.cinntra.ledurecare.core.ui.LedureLoader()
         }
         dealers.isEmpty() && search.error != null -> Column(
             modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -62,7 +62,7 @@ fun DealerSearchList(
             TextButton(onClick = onRetry) { Text(stringResource(R.string.sheet_retry)) }
         }
         dealers.isEmpty() && !search.hasMore -> CenteredBox(modifier, 80.dp) {
-            Text(stringResource(R.string.sheet_empty), fontSize = 12.sp, color = Muted)
+            com.cinntra.ledurecare.core.ui.StatePicture(com.cinntra.ledurecare.core.ui.StateKind.Empty, stringResource(R.string.state_no_data))
         }
         else -> {
             val listState = rememberLazyListState()

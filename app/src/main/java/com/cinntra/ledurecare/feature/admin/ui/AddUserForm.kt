@@ -61,6 +61,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinntra.ledurecare.R
 import com.cinntra.ledurecare.core.ui.ConfirmDialog
+import com.cinntra.ledurecare.core.ui.KeyboardSafeDialog
 import com.cinntra.ledurecare.core.ui.DropdownField
 import com.cinntra.ledurecare.core.ui.ErrorBox
 import com.cinntra.ledurecare.core.ui.LabeledField
@@ -115,9 +116,9 @@ fun AddUserDialog(
 
     if (confirm) ConfirmDialog(onConfirm = { confirm = false; viewModel.create(form) }, onDismiss = { confirm = false })
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = PageBg) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().background(Color.White).padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -288,7 +289,7 @@ private fun MultiSelectDialog(
     var picked by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     val shown = options.filter { query.isBlank() || it.contains(query, ignoreCase = true) }
-    Dialog(onDismissRequest = onDismiss) {
+    KeyboardSafeDialog(onDismiss) {
         Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
             Column(Modifier.heightIn(max = 600.dp).padding(vertical = 16.dp)) {
                 Text(title, modifier = Modifier.padding(horizontal = 18.dp), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink)

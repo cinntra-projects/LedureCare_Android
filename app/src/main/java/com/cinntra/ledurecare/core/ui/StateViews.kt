@@ -32,12 +32,19 @@ import com.cinntra.ledurecare.ui.theme.Muted
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = Green500)
+        LedureLoader()
     }
 }
 
 @Composable
 fun ErrorBox(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    // No connection gets a picture (a crossed-out wifi sign) with a retry; other errors keep the server's own words.
+    if (error is AppError.Network) {
+        StatePicture(StateKind.NoInternet, stringResource(R.string.state_no_internet), modifier) {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.reports_retry)) }
+        }
+        return
+    }
     Column(
         modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

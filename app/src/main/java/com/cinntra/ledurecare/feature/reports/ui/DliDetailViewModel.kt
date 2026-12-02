@@ -168,10 +168,23 @@ data class DliDetailUiState(
             else -> emptySet()
         }
 
-    /** The MRN number is filled in and every audited item is ticked. */
+    /** What the warehouse counted: the quantity entered for each audited item plus the quantity of every item it added. */
+    val warehouseQtyTotal: Int
+        get() {
+            val counted = detail?.items?.indices?.sumOf { warehouse.entries[it]?.qty?.toIntOrNull() ?: 0 } ?: 0
+            return counted + warehouse.added.sumOf { it.qty }
+        }
+
+    /** The DLI's total quantity, which the warehouse's count has to add up to exactly. */
+    val warehouseQtyExpected: Int get() = detail?.totalQty ?: 0
+
+    val warehouseQtyMatches: Boolean get() = warehouseQtyTotal == warehouseQtyExpected
+
+    /** The MRN number is filled in, every audited item is ticked and filled, and the counted quantity equals the DLI's total. */
     val warehouseCheckComplete: Boolean
         get() = warehouse.mrn.isNotBlank() &&
-            (detail?.items?.indices?.all { it in warehouse.checked && warehouse.entries[it]?.isValid == true } ?: false)
+            (detail?.items?.indices?.all { it in warehouse.checked && warehouse.entries[it]?.isValid == true } ?: false) &&
+            warehouseQtyMatches
 }
 
 @HiltViewModel
