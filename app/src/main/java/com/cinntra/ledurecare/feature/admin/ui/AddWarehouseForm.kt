@@ -3,12 +3,14 @@ package com.cinntra.ledurecare.feature.admin.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +67,10 @@ fun AddWarehouseDialog(onDismiss: () -> Unit, isSaving: Boolean, onSave: (Wareho
 
     if (confirm) ConfirmDialog(onConfirm = { confirm = false; onSave(form) }, onDismiss = { confirm = false })
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Shown over the tab inside the app's own window, not in a separate dialog window: on Android 15+ (targetSdk 35/36) a
+    // dialog window draws behind the navigation buttons and its insets are unreliable, which hid the Save button.
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    Box(Modifier.fillMaxSize().zIndex(1f)) {
         Surface(Modifier.fillMaxSize(), color = PageBg) {
             Column(Modifier.fillMaxSize()) {
                 Row(

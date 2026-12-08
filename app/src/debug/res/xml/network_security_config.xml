@@ -3,5 +3,6 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">103.197.76.50</domain>
         <domain includeSubdomains="false">103.107.67.160</domain>
+        <domain includeSubdomains="false">ledurecare.bridgexd.com</domain>
     </domain-config>
 </network-security-config>
