@@ -192,6 +192,8 @@ internal fun AuditDraft.toCreateParts(json: Json, fileBody: (AuditFile) -> Reque
     text("is_draft", "false")
     totalQty?.let { text("total_qty", it.toString()) }
     totalBox?.let { text("total_box", it.toString()) }
+    // The dealer's discount percent, a header field like the totals; it is not on the form.
+    dealer?.discountPercent?.takeIf { it.isNotBlank() }?.let { text("DiscountPercent", it) }
     text("items", json.encodeToString(ListSerializer(CreateItemDto.serializer()), items.map { it.toCreateDto() }))
     warehouse?.let { text("WarehouseAddress", it.toAddressJson(json)) }
     files.forEach { file -> parts.add(MultipartBody.Part.createFormData("attachments", file.name, fileBody(file))) }

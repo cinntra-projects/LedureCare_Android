@@ -34,6 +34,8 @@ data class BusinessPartnerDto(
     val SalesPersonCode: List<SalesPersonDto> = emptyList(),
     val BPAddresses: List<BpAddressDto> = emptyList(),
     val U_U_UTL_Zone: String? = null,
+    /** A number or text on the wire. */
+    val DiscountPercent: kotlinx.serialization.json.JsonPrimitive? = null,
 )
 
 class DealerDetailsRepositoryImpl @Inject constructor(
@@ -62,6 +64,7 @@ internal fun JsonElement.toDealerDetails(json: Json, dealer: Dealer): Dealer? {
         address = partner.BPAddresses.bestAddress()?.format() ?: dealer.address,
         salesPerson = partner.SalesPersonCode.firstNotNullOfOrNull { it.SalesEmployeeName.clean() } ?: dealer.salesPerson,
         zone = partner.U_U_UTL_Zone.clean() ?: dealer.zone,
+        discountPercent = partner.DiscountPercent?.let { p -> p.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content?.trim() }?.takeIf { it.isNotEmpty() } ?: dealer.discountPercent,
     )
 }
 

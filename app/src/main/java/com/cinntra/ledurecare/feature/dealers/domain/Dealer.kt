@@ -12,4 +12,6 @@ data class Dealer(
     val zone: String = "",
     val address: String = "",
     val salesPerson: String = "",
+    /** The dealer's `DiscountPercent` from the business-partner server. Never shown; sent with the DLI as a header field. */
+    val discountPercent: String? = null,
 )

@@ -225,6 +225,8 @@ class AuditViewModel @Inject constructor(
                 notes = dli.notes,
             )
         }
+        // The DLI answer does not carry the dealer's discount percent; ask the business-partner server for it.
+        fillDealerDetails(dli.dealer)
     }
 
     private fun selectDealer(dealer: Dealer) {

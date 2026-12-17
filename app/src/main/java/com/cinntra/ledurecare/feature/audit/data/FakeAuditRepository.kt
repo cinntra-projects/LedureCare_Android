@@ -73,5 +73,5 @@ internal val SampleAuditCatalog = AuditCatalog(
         Product("LD-8420", "Cable harness"),
         Product("LD-9005", "Relay switch"),
     ),
-    conditions = listOf("Used", "Packed Return", "Defective", "Transit Damage", "Out of Warranty"),
+    conditions = listOf("Used", "Packed Return", "In-Warranty Defective", "Transit Damage", "Out of Warranty"),
 )

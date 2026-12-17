@@ -70,6 +70,15 @@ class CreateReturnPartsTest {
     }
 
     @Test
+    fun `the dealer's discount percent is sent as a header field, and left out when there is none`() {
+        val withDiscount = draft.copy(dealer = draft.dealer!!.copy(discountPercent = "12.5"))
+        val parts = withDiscount.toCreateParts(json) { "bytes".toRequestBody() }
+        assertEquals("12.5", parts.first { it.name() == "DiscountPercent" }.text())
+
+        assertTrue(parts().none { it.name() == "DiscountPercent" }) // the dealer of `draft` has none
+    }
+
+    @Test
     fun `items go as a JSON list with only the matching month or quarter`() {
         val items = json.parseToJsonElement(field("items")).jsonArray
 

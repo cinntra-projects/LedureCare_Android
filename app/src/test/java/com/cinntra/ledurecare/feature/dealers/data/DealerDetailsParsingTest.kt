@@ -39,4 +39,14 @@ class DealerDetailsParsingTest {
     fun `an empty answer is no dealer`() {
         assertNull(parse("""{"status":200,"data":[]}"""))
     }
+
+    @Test
+    fun `the discount percent is read whether the server sends a number or text, and is empty when missing`() {
+        fun discount(value: String) = parse("""{"data":[{"CardCode":"9195"$value}]}""")!!.discountPercent
+        assertEquals("12.5", discount(""","DiscountPercent":12.5"""))
+        assertEquals("10", discount(""","DiscountPercent":"10""""))
+        assertNull(discount(""","DiscountPercent":null"""))
+        assertNull(discount(""))
+        assertNull(discount(""","DiscountPercent":"""""))
+    }
 }

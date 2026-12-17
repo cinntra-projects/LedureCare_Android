@@ -16,8 +16,8 @@ android {
         applicationId = "com.cinntra.ledurecare"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.0.0"
+        versionCode = 6
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -54,6 +54,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     // Shared APKs are named ledure_care_<versionName>[_<flavor>]_<buildType>.apk, e.g. ledure_care_1.0_debug.apk.

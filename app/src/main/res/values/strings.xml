@@ -585,7 +585,7 @@
     <string name="sheet_subtitle">Pick from your dealers for this date</string>
     <string name="sheet_close">Close</string>
     <string name="sheet_change_date_hint">Change date to plan another day</string>
-    <string name="sheet_search_hint">Search my dealers</string>
+    <string name="sheet_search_hint">Search by name or code</string>
     <string name="sheet_empty">No dealers to show.</string>
     <string name="sheet_retry">Retry</string>
     <string name="sheet_select_prompt">Select dealers to add</string>
