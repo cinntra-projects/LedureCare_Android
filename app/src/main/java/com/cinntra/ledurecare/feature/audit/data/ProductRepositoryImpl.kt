@@ -39,11 +39,57 @@ data class BpItemDto(
     val Status: String? = null,
     /** Warranty in months; empty or missing when the item has no fixed warranty. Number or text on the wire. */
     val U_UTL_WD: JsonPrimitive? = null,
+    /** The discount of a flat-rate item. Number or text on the wire. */
+    val U_CIS_AD: JsonPrimitive? = null,
+    /** MRP-rate items: the special discount percent; 0 or less means there is none. Number or text on the wire. */
+    val U_UTL_SPCL: JsonPrimitive? = null,
+    /** MRP-rate items: the dealer discount percent. Number or text on the wire. */
+    val U_UTL_DLRD: JsonPrimitive? = null,
 )
 
 /** `U_UTL_WD` as a whole number of months; null when it is empty or not a number. */
 internal fun BpItemDto.warrantyMonths(): Int? =
     U_UTL_WD?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }?.toDoubleOrNull()?.toInt()?.takeIf { it >= 0 }
+
+/** The price type says "flat rate" however it is spelled: FLATRATE, Flat Rate, flat_rate. */
+internal fun String?.isFlatRate(): Boolean =
+    this?.lowercase()?.filter(Char::isLetter)?.contains("flatrate") == true
+
+/** The price type says "MRP rate" however it is spelled: MRPRATE, MRP Rate, mrp_rate. */
+internal fun String?.isMrpRate(): Boolean =
+    this?.lowercase()?.filter(Char::isLetter)?.contains("mrprate") == true
+
+private fun JsonPrimitive?.number(): java.math.BigDecimal? = this?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
+
+/**
+ * The discount percent of an MRP-rate item. With no special discount (`U_UTL_SPCL` 0 or less, or missing) it is the
+ * dealer discount `U_UTL_DLRD` as it is. With one (even 0.1), both are applied one after the other on the MRP, the
+ * special one on the already discounted price, and the result is the one percentage of the MRP that both together
+ * take off: 100 - (100 - dealer) * (100 - special) / 100. They are not added. Null if `U_UTL_DLRD` is missing.
+ */
+internal fun BpItemDto.mrpDiscount(): String? {
+    val dealer = U_UTL_DLRD.number() ?: return null
+    val special = U_UTL_SPCL.number() ?: java.math.BigDecimal.ZERO
+    if (special.signum() <= 0) return U_UTL_DLRD?.contentOrNull?.trim()
+    val hundred = java.math.BigDecimal(100)
+    // Divide with an explicit precision: plain `/` keeps the scale of the dividend and rounds 79.92 to 79.9.
+    val left = ((hundred - dealer) * (hundred - special)).divide(hundred, 10, java.math.RoundingMode.HALF_UP)
+    return (hundred - left).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+}
+
+/**
+ * The discount of the item, by its price type. A flat-rate item carries it in `U_CIS_AD` (its `Discount` if that is
+ * missing); an MRP-rate item works it out from `U_UTL_DLRD` and `U_UTL_SPCL` ([mrpDiscount]); any other item uses `Discount`.
+ */
+internal fun BpItemDto.itemDiscount(): String? {
+    val plain = Discount?.takeIf { it.isNotBlank() }
+    val type = PriceType?.contentOrNull
+    return when {
+        type.isFlatRate() -> U_CIS_AD?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } ?: plain
+        type.isMrpRate() -> mrpDiscount() ?: plain
+        else -> plain
+    }
+}
 
 /** Null for an entry without a code, or one the server marks inactive (`tNO`). */
 internal fun BpItemDto.toProduct(): Product? {
@@ -53,7 +99,7 @@ internal fun BpItemDto.toProduct(): Product? {
         code = code,
         name = ItemName?.trim().orEmpty().ifEmpty { code },
         unitPrice = UnitPrice?.takeIf { it.isNotBlank() },
-        discount = Discount?.takeIf { it.isNotBlank() },
+        discount = itemDiscount(),
         hsn = HSN?.takeIf { it.isNotBlank() },
         uom = UoS?.takeIf { it.isNotBlank() },
         gst = U_GST?.takeIf { it.isNotBlank() },

@@ -2,6 +2,7 @@ package com.cinntra.ledurecare.feature.reports.domain
 
 import com.cinntra.ledurecare.core.network.NetworkModule
 import com.cinntra.ledurecare.feature.reports.data.toBillToState
+import com.cinntra.ledurecare.feature.reports.data.toDealerBilling
 import com.cinntra.ledurecare.feature.reports.data.WarehouseAddressDto
 import com.cinntra.ledurecare.feature.reports.data.taxState
 import com.cinntra.ledurecare.feature.reports.data.locationCity
@@ -79,5 +80,17 @@ class TaxCodeTest {
         assertEquals("Patna", WarehouseAddressDto(dispatchCity = "Patna", corporateCity = "Delhi").locationCity())
         assertEquals("Delhi", WarehouseAddressDto(dispatchCity = "", corporateCity = "Delhi").locationCity())
         assertEquals("", WarehouseAddressDto().locationCity())
+    }
+
+    @Test
+    fun `the dealer's DiscountPercent comes with the Bill To state, number or text, and is null when missing`() {
+        fun billing(extra: String) = json.parseToJsonElement(
+            """{"data": [{"CardCode": "6224", "BPAddresses": [{"AddressType": "bo_BillTo", "State": "HR"}]$extra}]}"""
+        ).toDealerBilling(json)
+
+        assertEquals(DealerBilling("HR", "5"), billing(""","DiscountPercent":"5""""))
+        assertEquals(DealerBilling("HR", "2.5"), billing(""","DiscountPercent":2.5"""))
+        assertEquals(DealerBilling("HR", null), billing(""","DiscountPercent":null"""))
+        assertEquals(DealerBilling("HR", null), billing(""))
     }
 }

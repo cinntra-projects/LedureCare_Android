@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
@@ -627,6 +628,7 @@ fun AttachmentsCard(state: AuditUiState, onAdd: () -> Unit, onTakePhoto: () -> U
 @Composable
 private fun FileRow(file: AuditFile, onRemove: () -> Unit) {
     val pdf = file.isPdf()
+    var showPreview by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -657,11 +659,18 @@ private fun FileRow(file: AuditFile, onRemove: () -> Unit) {
                     color = Green500,
                 )
             }
+            // A photo can be looked at before it is sent; a PDF has no picture to show here.
+            if (!pdf) {
+                IconButton(onClick = { showPreview = true }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Outlined.Visibility, contentDescription = stringResource(R.string.audit_view_file), modifier = Modifier.size(18.dp), tint = Green500)
+                }
+            }
             IconButton(onClick = onRemove, modifier = Modifier.size(28.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.audit_remove_file), modifier = Modifier.size(16.dp), tint = Muted)
             }
         }
     }
+    if (showPreview) ImagePreviewDialog(file.uri, file.name) { showPreview = false }
 }
 
 /** One field for the whole manufacturing date; tapping it opens the quarter/month dialog. */

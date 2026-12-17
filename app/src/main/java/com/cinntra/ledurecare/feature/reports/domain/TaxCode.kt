@@ -3,14 +3,20 @@ package com.cinntra.ledurecare.feature.reports.domain
 import com.cinntra.ledurecare.core.common.AppResult
 import javax.inject.Inject
 
-/** Where a dealer is billed: the state of its Bill To address. */
+/** What the business-partner server says about how a dealer is billed. */
+data class DealerBilling(
+    /** The state of the dealer's Bill To address, or null when it has none. */
+    val billToState: String?,
+    /** The dealer's `DiscountPercent`, or null when there is none; the accounts review starts its head discount from it. */
+    val discountPercent: String?,
+)
+
 interface BillToStateRepository {
-    /** The state of the dealer's Bill To address, or null when the dealer has none. */
-    suspend fun billToState(cardCode: String): AppResult<String?>
+    suspend fun billing(cardCode: String): AppResult<DealerBilling>
 }
 
-class GetBillToStateUseCase @Inject constructor(private val repository: BillToStateRepository) {
-    suspend operator fun invoke(cardCode: String): AppResult<String?> = repository.billToState(cardCode)
+class GetDealerBillingUseCase @Inject constructor(private val repository: BillToStateRepository) {
+    suspend operator fun invoke(cardCode: String): AppResult<DealerBilling> = repository.billing(cardCode)
 }
 
 /**

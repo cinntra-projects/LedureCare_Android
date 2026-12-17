@@ -62,4 +62,28 @@ class ProductSearchTest {
         }
         coVerify { api.searchItems(BpItemsRequest("C0001", "LED", 1, PRODUCT_PAGE_SIZE)) }
     }
+
+    @Test
+    fun `a flat-rate item takes its discount from U_CIS_AD, any other item from Discount`() {
+        fun discount(entry: String) = json.parseToJsonElement("""{"data":[{"ItemCode":"X",$entry}]}""").toProducts(json).single().discount
+
+        assertEquals("15", discount(""""PriceType":"FLATRATE","Discount":"0.0","U_CIS_AD":"15""""))
+        assertEquals("15.5", discount(""""PriceType":"Flat Rate","Discount":"0.0","U_CIS_AD":15.5"""))
+        assertEquals("0.0", discount(""""PriceType":"MRPRATE","Discount":"0.0","U_CIS_AD":"15""""))   // not flat rate: Discount
+        assertEquals("0.0", discount(""""PriceType":"FLATRATE","Discount":"0.0""""))                  // no U_CIS_AD: Discount
+        assertEquals("0.0", discount(""""PriceType":"FLATRATE","Discount":"0.0","U_CIS_AD":"""""))   // empty U_CIS_AD: Discount
+    }
+
+    @Test
+    fun `an MRP-rate item sends the dealer discount, or both discounts worked out as one percent of the MRP`() {
+        fun discount(entry: String) = json.parseToJsonElement("""{"data":[{"ItemCode":"X","PriceType":"MRPRATE","Discount":"0.0",$entry}]}""")
+            .toProducts(json).single().discount
+
+        assertEquals("20", discount(""""U_UTL_DLRD":"20","U_UTL_SPCL":"0""""))        // no special discount: the dealer discount as it is
+        assertEquals("20", discount(""""U_UTL_DLRD":"20","U_UTL_SPCL":-5"""))          // less than 0: the same
+        assertEquals("12.5", discount(""""U_UTL_DLRD":12.5"""))                         // no special discount given at all
+        assertEquals("28", discount(""""U_UTL_DLRD":"20","U_UTL_SPCL":"10""""))        // 100 -> 80 -> 72: 28% off the MRP, not 30
+        assertEquals("20.08", discount(""""U_UTL_DLRD":20,"U_UTL_SPCL":0.1"""))         // even 0.1 counts: 80 x 99.9% = 79.92
+        assertEquals("0.0", discount(""""U_UTL_SPCL":"10""""))                          // no dealer discount to go by: Discount
+    }
 }

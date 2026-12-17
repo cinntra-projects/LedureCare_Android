@@ -333,6 +333,7 @@
     <string name="audit_preview_item_meta">Qty %1$d · %2$s · %3$s · %4$s</string>
     <string name="audit_preview_remark">Remark: %1$s</string>
     <string name="audit_attached">%1$s · Attached</string>
+    <string name="audit_view_file">View photo</string>
     <string name="audit_remove_file">Remove file</string>
     <string name="audit_files_too_large">Over 10 MB, not added: %1$s</string>
 

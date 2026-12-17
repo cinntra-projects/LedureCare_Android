@@ -8,6 +8,7 @@ import com.cinntra.ledurecare.feature.dealers.data.BusinessPartnerDto
 import com.cinntra.ledurecare.feature.dealers.data.BusinessPartnerRequest
 import com.cinntra.ledurecare.feature.dealers.data.DealerDetailsApi
 import com.cinntra.ledurecare.feature.reports.domain.BillToStateRepository
+import com.cinntra.ledurecare.feature.reports.domain.DealerBilling
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -30,14 +31,23 @@ internal fun JsonElement.toBillToState(json: Json): String? {
         ?.takeIf { it.isNotEmpty() && !it.equals("none", ignoreCase = true) }
 }
 
+/** The Bill To state and the `DiscountPercent` of the first business partner in a `businesspartner/one` answer. */
+internal fun JsonElement.toDealerBilling(json: Json): DealerBilling {
+    val partner = findArray().firstNotNullOfOrNull {
+        runCatching { json.decodeFromJsonElement(BusinessPartnerDto.serializer(), it) }.getOrNull()
+    }
+    val discount = partner?.DiscountPercent?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content?.trim()?.takeIf { it.isNotEmpty() }
+    return DealerBilling(toBillToState(json), discount)
+}
+
 @Singleton
 class BillToStateRepositoryImpl @Inject constructor(
     private val api: DealerDetailsApi,
     private val json: Json,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : BillToStateRepository {
-    override suspend fun billToState(cardCode: String): AppResult<String?> =
-        safeCall(io) { api.getOne(BusinessPartnerRequest(cardCode)).toBillToState(json) }
+    override suspend fun billing(cardCode: String): AppResult<DealerBilling> =
+        safeCall(io) { api.getOne(BusinessPartnerRequest(cardCode)).toDealerBilling(json) }
 }
 
 @Module

@@ -23,7 +23,7 @@ import com.cinntra.ledurecare.feature.reports.domain.AccountsReviewInput
 import com.cinntra.ledurecare.feature.reports.domain.SubmitAccountsReviewUseCase
 import com.cinntra.ledurecare.feature.reports.domain.AccountsLineForm
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
-import com.cinntra.ledurecare.feature.reports.domain.GetBillToStateUseCase
+import com.cinntra.ledurecare.feature.reports.domain.GetDealerBillingUseCase
 import com.cinntra.ledurecare.feature.reports.domain.GetDliDetailUseCase
 import com.cinntra.ledurecare.feature.reports.domain.taxCodeFor
 import com.cinntra.ledurecare.feature.reports.domain.sapLocationCode
@@ -197,7 +197,7 @@ class DliDetailViewModel @Inject constructor(
     private val markDeliveredUseCase: MarkDeliveredUseCase,
     private val invalidator: ReportsInvalidator,
     private val getSapLocations: GetSapLocationsUseCase,
-    private val getBillToState: GetBillToStateUseCase,
+    private val getDealerBilling: GetDealerBillingUseCase,
     private val submitAccountsReviewUseCase: SubmitAccountsReviewUseCase,
     private val searchItems: SearchProductsUseCase,
     private val submitWarehouseAuditUseCase: SubmitWarehouseAuditUseCase,
@@ -393,11 +393,14 @@ class DliDetailViewModel @Inject constructor(
         _state.update { it.copy(accounts = AccountsForm(lines = detail.items.map { item -> item.toAccountsLine() })) }
         // The tax code needs the dealer's Bill To state, which comes from the business-partner server.
         viewModelScope.launch {
-            val billTo = (getBillToState(detail.customerCode) as? AppResult.Success)?.data
+            val billing = (getDealerBilling(detail.customerCode) as? AppResult.Success)?.data
+            val billTo = billing?.billToState
             _state.update { st ->
                 st.copy(
                     billToState = billTo,
                     accounts = st.accounts.copy(
+                        // The head discount starts from the dealer's DiscountPercent, unless the user already typed one.
+                        headDiscountPercent = st.accounts.headDiscountPercent.ifBlank { billing?.discountPercent.orEmpty().plainNumber() },
                         lines = st.accounts.lines.mapIndexed { i, line ->
                             val gst = line.added?.product?.gst ?: detail.items.getOrNull(i)?.gst.orEmpty()
                             line.copy(taxCode = taxCodeFor(detail.warehouseState, billTo, gst) ?: line.taxCode)
