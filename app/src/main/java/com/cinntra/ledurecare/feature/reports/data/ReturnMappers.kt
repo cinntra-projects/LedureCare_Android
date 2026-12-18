@@ -10,6 +10,7 @@ import com.cinntra.ledurecare.feature.reports.domain.DliDetail
 import com.cinntra.ledurecare.feature.reports.domain.DliItem
 import com.cinntra.ledurecare.feature.reports.domain.DispatchInfo
 import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
+import com.cinntra.ledurecare.feature.reports.domain.SapStatus
 import com.cinntra.ledurecare.feature.reports.domain.StatusChange
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckInfo
 import com.cinntra.ledurecare.feature.reports.domain.WarehouseCheckItem
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -52,6 +54,7 @@ internal fun ReturnListDto.toDomain(today: LocalDate): Dli? {
         isOverSla = sla.isOverSla(),
         auditedBy = createdByName?.takeIf { it.isNotBlank() },
         isEditable = isEditable,
+        sapStatus = sapPushStatus.toSapStatus(),
     )
 }
 
@@ -260,4 +263,11 @@ internal fun JsonObject?.toAccountsReview(step: TrackerEntryDto?): AccountsRevie
         finalPrice = text("final_price", "final_amount"),
         lines = lines,
     )
+}
+
+/** `sap_push_status`: "1" is yes, "0" is no, an empty text (or nothing) is not available. `true` and `false` count the same. */
+internal fun JsonPrimitive?.toSapStatus(): SapStatus = when (this?.contentOrNull?.trim()?.lowercase()) {
+    "1", "true" -> SapStatus.Yes
+    "0", "false" -> SapStatus.No
+    else -> SapStatus.NotAvailable
 }

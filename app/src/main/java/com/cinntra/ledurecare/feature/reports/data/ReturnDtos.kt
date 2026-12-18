@@ -20,6 +20,8 @@ data class ReturnListDto(
     val sla: JsonObject? = null,
     /** True while the DLI may still be changed by its service engineer. */
     @SerialName("is_editable") val isEditable: Boolean = false,
+    /** `""` when unknown, otherwise a boolean (a boolean or its text on the wire). */
+    @SerialName("sap_push_status") val sapPushStatus: kotlinx.serialization.json.JsonPrimitive? = null,
 )
 
 @Serializable

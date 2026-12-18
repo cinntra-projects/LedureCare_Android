@@ -72,6 +72,7 @@ import com.cinntra.ledurecare.core.ui.LedureTextField
 import com.cinntra.ledurecare.core.ui.LoadingBox
 import com.cinntra.ledurecare.core.ui.shortDate
 import com.cinntra.ledurecare.feature.reports.domain.Dli
+import com.cinntra.ledurecare.feature.reports.domain.SapStatus
 import com.cinntra.ledurecare.feature.reports.domain.ReturnStatus
 import com.cinntra.ledurecare.ui.theme.ErrorBg
 import com.cinntra.ledurecare.ui.theme.ErrorBorder
@@ -393,6 +394,20 @@ private fun StageChip(stage: ReturnStatus, count: Int, onClear: () -> Unit) {
     }
 }
 
+/** "SAP: Yes" in green, "SAP: No" in red, "SAP: N/A" in grey. */
+@Composable
+private fun SapStatusLine(status: SapStatus) {
+    val (text, color) = when (status) {
+        SapStatus.Yes -> stringResource(R.string.sap_yes) to PlanGreen
+        SapStatus.No -> stringResource(R.string.sap_no) to ErrorRed
+        SapStatus.NotAvailable -> stringResource(R.string.sap_na) to Muted
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.sap_status_label), fontSize = 11.sp, color = Muted)
+        Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
 @Composable
 private fun DliCard(dli: Dli, onClick: () -> Unit, onEdit: (() -> Unit)? = null) {
     val alert = dli.isOverSla
@@ -422,6 +437,7 @@ private fun DliCard(dli: Dli, onClick: () -> Unit, onEdit: (() -> Unit)? = null)
                         color = if (alert) ErrorRed else Muted,
                     )
                 }
+                SapStatusLine(dli.sapStatus)
             }
             if (onEdit != null) {
                 Surface(

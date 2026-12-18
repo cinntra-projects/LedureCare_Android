@@ -413,6 +413,10 @@
     <string name="dli_items_only">%1$d items</string>
     <string name="dli_in_stage_days">%1$s in stage</string>
     <string name="dli_empty">No DLIs found.</string>
+    <string name="sap_status_label">SAP status:</string>
+    <string name="sap_yes">Yes</string>
+    <string name="sap_no">No</string>
+    <string name="sap_na">N/A</string>
     <string name="dli_load_more_retry">Tap to retry</string>
     <plurals name="dli_count">
         <item quantity="one">%1$d DLI</item>

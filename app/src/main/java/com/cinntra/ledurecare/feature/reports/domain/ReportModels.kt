@@ -23,6 +23,9 @@ enum class ReturnStatus(val code: String) {
     }
 }
 
+/** Whether the DLI was pushed to SAP, as the list shows it: yes (green), no (red), or not available. */
+enum class SapStatus { NotAvailable, Yes, No }
+
 data class Dli(
     val id: Int,
     val dliNo: String,
@@ -38,6 +41,7 @@ data class Dli(
     val turnaroundDays: Int? = null,
     /** The server says this DLI can still be edited (`is_editable`). */
     val isEditable: Boolean = false,
+    val sapStatus: SapStatus = SapStatus.NotAvailable,
 ) {
     fun matches(query: String): Boolean = query.isBlank() ||
         dliNo.contains(query, ignoreCase = true) ||
