@@ -73,7 +73,7 @@ data class CreateItemDto(
     @SerialName("hsn_code") val hsnCode: String? = null,
     val uom: String? = null,
     @SerialName("tax_code") val taxCode: String? = null,
-    @SerialName("PriceType") val priceType: String? = null,
+    @SerialName("priceType") val priceType: String? = null,
     val gst: String? = null,
 )
 

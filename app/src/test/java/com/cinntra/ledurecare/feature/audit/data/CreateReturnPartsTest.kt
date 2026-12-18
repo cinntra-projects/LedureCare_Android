@@ -90,7 +90,7 @@ class CreateReturnPartsTest {
         assertFalse("mfg_quarter" in first)
         assertEquals("IN_WARRANTY", first["warranty_status"]!!.jsonPrimitive.content)
         assertEquals("Packed Return", first["condition_name"]!!.jsonPrimitive.content)
-        assertEquals("Retail", first["PriceType"]!!.jsonPrimitive.content)
+        assertEquals("Retail", first["priceType"]!!.jsonPrimitive.content)
 
         val second = items[1].jsonObject
         assertEquals("QTR", second["mfg_type"]!!.jsonPrimitive.content)

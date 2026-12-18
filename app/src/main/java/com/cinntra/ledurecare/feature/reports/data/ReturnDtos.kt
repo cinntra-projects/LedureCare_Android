@@ -24,6 +24,7 @@ data class ReturnListDto(
     @SerialName("sap_push_status") val sapPushStatus: kotlinx.serialization.json.JsonPrimitive? = null,
 )
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class ReturnItemDto(
     val id: Int? = null,
@@ -57,7 +58,8 @@ data class ReturnItemDto(
     @SerialName("hsn_code") val hsnCode: String? = null,
     val uom: String? = null,
     @SerialName("tax_code") val taxCode: String? = null,
-    @SerialName("PriceType") val priceType: kotlinx.serialization.json.JsonPrimitive? = null,
+    // The detail answer spells it `priceType`; the key this app sends is `PriceType`. Both are read.
+    @SerialName("PriceType") @kotlinx.serialization.json.JsonNames("priceType") val priceType: kotlinx.serialization.json.JsonPrimitive? = null,
     val gst: String? = null,
 )
 

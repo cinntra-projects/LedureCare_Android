@@ -15,7 +15,7 @@ data class Product(
     val uom: String? = null,
     val gst: String? = null,
     val taxCode: String? = null,
-    /** `PriceType` of the item search; sent back unchanged with each item of the DLI. */
+    /** `PriceType` of the item search; sent back unchanged, as `priceType`, with each item of the DLI. */
     val priceType: String? = null,
     /**
      * Warranty in months from the item master (`U_UTL_WD`). When set, the warranty status is worked out from
